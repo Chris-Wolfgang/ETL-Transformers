@@ -3,8 +3,9 @@ name: Shadow Testing
 # Nightly shadow testing (issue #77). Runs the realistic consumer workloads under
 # samples/ShadowWorkloads (variable page sizes, concurrent enumeration, mixed sync/async
 # sources, bursty windows) and compares their BDN time/allocation results against a
-# committed golden baseline captured from a release. A regression beyond threshold fails
-# the run and opens/updates a tracking issue.
+# committed golden baseline captured from a release. An allocation regression beyond
+# threshold fails the run and opens/updates a tracking issue; a time-only delta is reported
+# in the job summary as informational (hosted-runner time noise, issue #810).
 #
 # Distinct from benchmarks.yaml (curated micro-perf trend) and pr-benchmarks.yaml (per-PR
 # gate): this replays production-shaped traffic against the latest commit.
@@ -74,12 +75,31 @@ jobs:
             echo "::error::No BenchmarkDotNet baseline (*.json) in '$BASELINE_DIR' — the shadow gate cannot detect regressions. Commit a baseline captured from a release run (see $BASELINE_DIR/README.md)."
             exit 1
           fi
-          python3 scripts/compare-benchmarks.py \
+          # Full report (time and allocations) for the artifact, the issue and the summary.
+          full=$(python3 scripts/compare-benchmarks.py \
             --base-dir "$BASELINE_DIR" \
             --head-dir "$BENCH_DIR/BenchmarkDotNet.Artifacts/results" \
             --time-threshold "$TIME_THRESHOLD" \
             --alloc-threshold "$ALLOC_THRESHOLD" \
-            --out "$RUNNER_TEMP/shadow-report.md" | tee -a "$GITHUB_OUTPUT"
+            --out "$RUNNER_TEMP/shadow-report.md")
+          # Gate on allocations only. Time on hosted runners is too noisy for a nightly gate
+          # on unchanged code (issue #810), so a time-only delta is informational.
+          alloc=$(python3 scripts/compare-benchmarks.py \
+            --base-dir "$BASELINE_DIR" \
+            --head-dir "$BENCH_DIR/BenchmarkDotNet.Artifacts/results" \
+            --time-threshold inf \
+            --alloc-threshold "$ALLOC_THRESHOLD" \
+            --out "$RUNNER_TEMP/shadow-alloc-report.md")
+          echo "$alloc" | tee -a "$GITHUB_OUTPUT"
+          if [ "$full" = "regressed=true" ] && [ "$alloc" = "regressed=false" ]; then
+            echo "::notice::Time-only shadow delta above ${TIME_THRESHOLD}% (informational; allocations within ${ALLOC_THRESHOLD}%). Not failing the run."
+            {
+              echo "> [!NOTE]"
+              echo "> Time-only delta above ${TIME_THRESHOLD}% is informational: allocations are within threshold, so the run does not fail and no regression issue is opened."
+              echo ""
+              cat "$RUNNER_TEMP/shadow-report.md"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload shadow results
         if: always()
@@ -126,5 +146,5 @@ jobs:
       - name: Fail on regression
         if: steps.compare.outputs.regressed == 'true'
         run: |
-          echo "::error::Shadow workloads regressed beyond threshold (time > ${TIME_THRESHOLD}% or alloc > ${ALLOC_THRESHOLD}%). See the tracking issue and artifact."
+          echo "::error::Shadow workloads regressed beyond threshold (alloc > ${ALLOC_THRESHOLD}%). See the tracking issue and artifact."
           exit 1
