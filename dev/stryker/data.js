@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795357310628,
+  "lastUpdate": 1795933325937,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Transformers",
   "entries": {
     "Mutation score": [
@@ -188,6 +188,33 @@ window.BENCHMARK_DATA = {
           {
             "name": "Mutation score (tests/Wolfgang.Etl.Transformers.Tests.Unit)",
             "value": 82.83,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang",
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "952933f4af8c885dd8122a1222c0d0f5b3ebd557",
+          "message": "build(examples): import the root Directory.Build.props (#816) (#827)\n\n* build(examples): import the root Directory.Build.props (#816)\n\nexamples/Directory.Build.props stopped MSBuild's walk up, so the three example\nprojects got no third-party analyzers, no TreatWarningsAsErrors, no\nEnforceCodeStyleInBuild and no BannedSymbols.txt, and the example-specific\nNoWarn list and .editorconfig section were dead configuration. Import the\nroot props first and keep the example settings on top.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* build(examples): declare the example records in a namespace (MA0047) (#816)\n\nWith the root props imported, InspectCode reports MA0047 (declare types in\nnamespaces) on the Order and Bucket records in two examples (alerts 1276,\n1277 on #827). A file with top-level statements cannot use a file-scoped\nnamespace, so each record sits in a block namespace named for its example.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-28T19:16:35Z",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Transformers/commit/952933f4af8c885dd8122a1222c0d0f5b3ebd557"
+        },
+        "date": 1795933320466,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "Mutation score (tests/Wolfgang.Etl.Transformers.Tests.Unit)",
+            "value": 84.52,
             "unit": "%"
           }
         ]
