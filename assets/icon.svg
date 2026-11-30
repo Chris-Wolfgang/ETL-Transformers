@@ -1,0 +1,48 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+<rect width="512" height="512" rx="80" fill="#350D5E"/>
+<rect x="14" y="14" width="484" height="484" rx="70" fill="#350D5E" stroke="#E8D5F5" stroke-width="1.5"/>
+
+<!-- Input records -->
+<rect x="52" y="116" width="96" height="36" rx="8" fill="#7C23BB" stroke="#D4A8F0" stroke-width="2"/>
+<text x="100" y="139" text-anchor="middle" font-family="monospace" font-size="15" fill="#ffffff" opacity="0.9">alice</text>
+<rect x="52" y="192" width="96" height="36" rx="8" fill="#7C23BB" stroke="#D4A8F0" stroke-width="2"/>
+<text x="100" y="215" text-anchor="middle" font-family="monospace" font-size="15" fill="#ffffff" opacity="0.9">bob</text>
+<rect x="52" y="268" width="96" height="36" rx="8" fill="#7C23BB" stroke="#D4A8F0" stroke-width="2"/>
+<text x="100" y="291" text-anchor="middle" font-family="monospace" font-size="15" fill="#ffffff" opacity="0.9">carol</text>
+
+<!-- Streams into the transformer -->
+<line x1="148" y1="134" x2="208" y2="190" stroke="#D4A8F0" stroke-width="3" stroke-linecap="round"/>
+<line x1="148" y1="210" x2="200" y2="210" stroke="#D4A8F0" stroke-width="3" stroke-linecap="round"/>
+<line x1="148" y1="286" x2="208" y2="230" stroke="#D4A8F0" stroke-width="3" stroke-linecap="round"/>
+
+<!-- Transformer node -->
+<circle cx="256" cy="210" r="54" fill="#B76FE0" stroke="#ffffff" stroke-width="3"/>
+<text x="256" y="221" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="32" fill="#ffffff">f(x)</text>
+
+<!-- Streams out of the transformer -->
+<line x1="304" y1="190" x2="356" y2="140" stroke="#D4A8F0" stroke-width="3" stroke-linecap="round"/>
+<line x1="312" y1="210" x2="356" y2="210" stroke="#D4A8F0" stroke-width="3" stroke-linecap="round"/>
+<line x1="304" y1="230" x2="356" y2="280" stroke="#D4A8F0" stroke-width="3" stroke-linecap="round"/>
+<polyline points="346,136 357,139 354,150" fill="none" stroke="#D4A8F0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="348,202 357,210 348,218" fill="none" stroke="#D4A8F0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="354,270 357,281 346,284" fill="none" stroke="#D4A8F0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+<!-- Output records (reshaped) -->
+<rect x="364" y="116" width="96" height="36" rx="18" fill="#6A1FA3" stroke="#B76FE0" stroke-width="2"/>
+<text x="412" y="139" text-anchor="middle" font-family="monospace" font-weight="700" font-size="15" fill="#ffffff" opacity="0.95">ALICE</text>
+<rect x="364" y="192" width="96" height="36" rx="18" fill="#6A1FA3" stroke="#B76FE0" stroke-width="2"/>
+<text x="412" y="215" text-anchor="middle" font-family="monospace" font-weight="700" font-size="15" fill="#ffffff" opacity="0.95">BOB</text>
+<rect x="364" y="268" width="96" height="36" rx="18" fill="#6A1FA3" stroke="#B76FE0" stroke-width="2"/>
+<text x="412" y="291" text-anchor="middle" font-family="monospace" font-weight="700" font-size="15" fill="#ffffff" opacity="0.95">CAROL</text>
+
+<!-- Pipeline stages -->
+<line x1="100" y1="360" x2="412" y2="360" stroke="#B76FE0" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+<circle cx="100" cy="360" r="10" fill="#350D5E" stroke="#B76FE0" stroke-width="1.5"/>
+<circle cx="256" cy="360" r="14" fill="#7C23BB" stroke="#D4A8F0" stroke-width="2"/>
+<circle cx="412" cy="360" r="10" fill="#350D5E" stroke="#B76FE0" stroke-width="1.5"/>
+<text x="100" y="392" text-anchor="middle" font-family="monospace" font-size="13" fill="#B76FE0" opacity="0.8">E</text>
+<text x="256" y="392" text-anchor="middle" font-family="monospace" font-weight="700" font-size="13" fill="#ffffff" opacity="0.9">T</text>
+<text x="412" y="392" text-anchor="middle" font-family="monospace" font-size="13" fill="#B76FE0" opacity="0.8">L</text>
+
+<text x="256" y="458" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="38" fill="#ffffff" opacity="0.95" letter-spacing="3">TRANSFORMERS</text>
+</svg>

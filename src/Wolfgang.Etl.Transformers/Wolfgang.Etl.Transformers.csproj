@@ -24,6 +24,7 @@
     <SignAssembly>False</SignAssembly>
     <PackageTags>ETL;Extract-Transform-Load;Transformer;LINQ;Where;Select;SelectMany;Distinct;Chunk;Buffer;Throttle;ErrorPolicy;Pipeline;Data-Pipeline;IAsyncEnumerable;Streaming;dotnet;Wolfgang-ETL;Wolfgang.Etl.Abstractions</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon_256.png</PackageIcon>
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
     <!--
       Package validation (Microsoft.DotNet.ApiCompat): every pack compares the
@@ -39,6 +40,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="..\..\assets\icon_256.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
     <None Include="..\..\README.md">
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>
