@@ -14,9 +14,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" Condition="'$(TargetFramework)' == 'netcoreapp3.1' Or '$(TargetFramework)' == 'net5.0'" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0')) And '$(TargetFramework)' != 'netcoreapp3.1' And '$(TargetFramework)' != 'net5.0'" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.9.0" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="[17.13.0]" Condition="'$(TargetFramework)' == 'netcoreapp3.1' Or '$(TargetFramework)' == 'net5.0'" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="[17.13.0]" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0')) And '$(TargetFramework)' != 'netcoreapp3.1' And '$(TargetFramework)' != 'net5.0'" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))" />
     <PackageReference Include="System.Linq.Async" Version="7.0.1" />
     <PackageReference Include="coverlet.collector" Version="10.1.1">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -27,17 +27,18 @@
       xunit.runner.visualstudio 2.8.2 ships build/lib assets for net462 and net6.0 ONLY, so the
       netcoreapp3.1 and net5.0 slots resolve no test adapter and report "No test is available".
       2.4.5 is the newest 2.x that still ships a netcoreapp3.1 asset, which net5.0 also consumes.
-      Both are capped below 3.0.0: runner 3.x drops these target frameworks entirely.
+      Both are pinned EXACTLY ([x]): runner 3.x drops these target frameworks entirely, and
+      Dependabot ignores allowedVersions, so only an exact NuGet range holds these slots back.
+      Microsoft.NET.Test.Sdk is pinned to [17.13.0] on the pre-net8.0 slots for the same reason:
+      17.14.x and every 18.x ship only net8.0 + net462 assets.
     -->
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.4.5" NoWarn="NU1701"
-                      Condition="'$(TargetFramework)' == 'netcoreapp3.1' Or '$(TargetFramework)' == 'net5.0'"
-                      allowedVersions="(,3.0.0)">
+    <PackageReference Include="xunit.runner.visualstudio" Version="[2.4.5]" NoWarn="NU1701"
+                      Condition="'$(TargetFramework)' == 'netcoreapp3.1' Or '$(TargetFramework)' == 'net5.0'">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" NoWarn="NU1701"
-                      Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0')) And '$(TargetFramework)' != 'netcoreapp3.1' And '$(TargetFramework)' != 'net5.0'"
-                      allowedVersions="(,3.0.0)">
+    <PackageReference Include="xunit.runner.visualstudio" Version="[2.8.2]" NoWarn="NU1701"
+                      Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0')) And '$(TargetFramework)' != 'netcoreapp3.1' And '$(TargetFramework)' != 'net5.0'">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
