@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795933325937,
+  "lastUpdate": 1796538188022,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Transformers",
   "entries": {
     "Mutation score": [
@@ -210,6 +210,33 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/Chris-Wolfgang/ETL-Transformers/commit/952933f4af8c885dd8122a1222c0d0f5b3ebd557"
         },
         "date": 1795933320466,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "Mutation score (tests/Wolfgang.Etl.Transformers.Tests.Unit)",
+            "value": 84.52,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang",
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "53b420973bfb757325a412b95300fecc7315f110",
+          "message": "build(deps): bump the net8.0+ xunit.runner.visualstudio refs to 4.0.2 (#838)\n\nDependabot never offers this bump: it checks the runner against every\nframework in a project, and the .NET Framework slots block 3.x/4.x.\nOlder-slot pins ([2.4.5]/[2.8.2]) are unchanged.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-05T16:13:43Z",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Transformers/commit/53b420973bfb757325a412b95300fecc7315f110"
+        },
+        "date": 1796538181192,
         "tool": "customBiggerIsBetter",
         "benches": [
           {
