@@ -20,6 +20,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 
+## [0.10.0] - 2026-12-07
+
+### Fixed
+
+- net5.0 and later no longer pull `Microsoft.Bcl.AsyncInterfaces` and `System.Threading.Channels` 11.0.0, which are in-box there, so net8.0 and net9.0 consumers no longer get two "doesn't support net8.0" build warnings per target from those packages. (#814)
+- The token overloads of `Select`, `Where`, `SelectMany`, `Cast`, `OfType`, `Distinct`, `DistinctBy`, `Skip`, `SkipWhile`, `Take`, `TakeWhile`, `Chunk` and `ProgressReporting` now observe the token themselves, before the first pull and per item, so a cancelled run throws `OperationCanceledException` instead of draining a source that ignores the token, matching `PassThrough`, `Throttle` and `Buffered`. (#813)
+
+### Documentation
+
+- XML docs now match the code: a cancelled `BufferedTransformer` completes its channel with the cancellation, `Take`/`Skip` accept a negative count without error, and the `ErrorPolicy` operator summaries name the delegate each one actually guards. (#819)
+
+### Internal
+
+- `PackageValidationBaselineVersion` advances to 0.9.0 now that the package is on the NuGet CDN, so the next release validates its API surface against what actually shipped. (#809)
+- The NuGet package now carries a package icon (`assets/icon_256.png`, drawn from `assets/icon.svg` in the ETL family style) instead of the default placeholder. (#830)
+
 ## [0.9.0] - 2026-11-23
 
 ### Added
@@ -359,7 +375,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - BenchmarkDotNet project for baseline performance measurement
 - Full DocFX API documentation site
 
-[Unreleased]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.6.0...v0.7.0
