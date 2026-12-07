@@ -1,25 +1,25 @@
 Summary
-  Generated on: 11/24/2026 - 12:48:56 AM
-  Coverage date: 11/24/2026 - 12:48:44 AM - 11/24/2026 - 12:48:54 AM
+  Generated on: 12/7/2026 - 6:13:11 PM
+  Coverage date: 12/7/2026 - 6:13:00 PM - 12/7/2026 - 6:13:08 PM
   Parser: MultiReport (7x Cobertura)
   Assemblies: 8
-  Classes: 70
-  Files: 67
+  Classes: 71
+  Files: 68
   Line coverage: 99.8%
-  Covered lines: 5001
+  Covered lines: 5112
   Uncovered lines: 6
-  Coverable lines: 5007
-  Total lines: 15386
-  Branch coverage: 86.5% (717 of 828)
-  Covered branches: 717
-  Total branches: 828
-  Method coverage: 99.6% (924 of 927)
-  Full method coverage: 99.4% (922 of 927)
-  Covered methods: 924
-  Fully covered methods: 922
-  Total methods: 927
+  Coverable lines: 5118
+  Total lines: 15684
+  Branch coverage: 87.3% (770 of 882)
+  Covered branches: 770
+  Total branches: 882
+  Method coverage: 99.6% (934 of 937)
+  Full method coverage: 99.4% (932 of 937)
+  Covered methods: 934
+  Fully covered methods: 932
+  Total methods: 937
 
-Wolfgang.Etl.Transformers                                                           99.1%
+Wolfgang.Etl.Transformers                                                           99.2%
   Wolfgang.Etl.Transformers.BufferedTransformer<T>                                  95.2%
   Wolfgang.Etl.Transformers.CastTransformer<T1, T2>                                  100%
   Wolfgang.Etl.Transformers.ChainTransformer<T1, T2, T3>                             100%
@@ -33,7 +33,7 @@ Wolfgang.Etl.Transformers                                                       
   Wolfgang.Etl.Transformers.OfTypeTransformer<T1, T2>                                100%
   Wolfgang.Etl.Transformers.PassThroughTransformer<T>                                100%
   Wolfgang.Etl.Transformers.ProgressReportingTransformer<T>                          100%
-  Wolfgang.Etl.Transformers.SelectManyTransformer<T1, T2>                           98.9%
+  Wolfgang.Etl.Transformers.SelectManyTransformer<T1, T2>                             99%
   Wolfgang.Etl.Transformers.SelectTransformer<T1, T2>                                100%
   Wolfgang.Etl.Transformers.SkipTransformer<T>                                       100%
   Wolfgang.Etl.Transformers.SkipWhileTransformer<T>                                  100%
@@ -100,6 +100,7 @@ Wolfgang.Etl.Transformers.Tests.Unit                                            
   Wolfgang.Etl.Transformers.Tests.Unit.TestHelpersTests                              100%
   Wolfgang.Etl.Transformers.Tests.Unit.ThrottleTransformerCancellationTests          100%
   Wolfgang.Etl.Transformers.Tests.Unit.ThrottleTransformerTests                      100%
+  Wolfgang.Etl.Transformers.Tests.Unit.TokenObservedOverNonCooperativeSourceTests    100%
   Wolfgang.Etl.Transformers.Tests.Unit.TransformerExtensionsTests                    100%
   Wolfgang.Etl.Transformers.Tests.Unit.TransformerLinqParityTests                    100%
   Wolfgang.Etl.Transformers.Tests.Unit.WhereTransformerTests                         100%
