@@ -437,6 +437,31 @@ jobs:
         with:
           name: inspectcode-sarif
 
+      - name: Drop CheckNamespace on the System.* polyfills
+        # These two polyfills must declare System.Runtime.CompilerServices (the compiler looks
+        # the types up there), so CheckNamespace can never be satisfied on them. Each file
+        # carries `// ReSharper disable once CheckNamespace`, which InspectCode honours on some
+        # runs and not on others: alert 857 flipped open/fixed on main across commits that touch
+        # neither file (issue #264; PRs #280 and #315 tried the comment form). Dropping exactly
+        # this rule on exactly these files before upload makes the result deterministic; every
+        # other rule and file is uploaded unchanged.
+        if: steps.sarif.outcome == 'success' && hashFiles('inspect.sarif') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          before=$(jq '[.runs[].results[]?] | length' inspect.sarif)
+          jq '
+            def polyfill: . == "src/Wolfgang.Etl.Transformers/CallerArgumentExpressionAttribute.cs"
+                          or . == "src/Wolfgang.Etl.Transformers/IsExternalInit.cs";
+            .runs |= map(.results |= ((. // []) | map(select(
+              (.ruleId == "CheckNamespace"
+               and ((.locations[0].physicalLocation.artifactLocation.uri // "") | polyfill)) | not
+            ))))
+          ' inspect.sarif > inspect.filtered.sarif
+          mv inspect.filtered.sarif inspect.sarif
+          after=$(jq '[.runs[].results[]?] | length' inspect.sarif)
+          echo "InspectCode results: $before before, $after after dropping polyfill CheckNamespace."
+
       - name: Upload SARIF to Code Scanning
         if: steps.sarif.outcome == 'success' && hashFiles('inspect.sarif') != ''
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
