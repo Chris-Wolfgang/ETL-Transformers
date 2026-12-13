@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796538188022,
+  "lastUpdate": 1797143047799,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Transformers",
   "entries": {
     "Mutation score": [
@@ -237,6 +237,33 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/Chris-Wolfgang/ETL-Transformers/commit/53b420973bfb757325a412b95300fecc7315f110"
         },
         "date": 1796538181192,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "Mutation score (tests/Wolfgang.Etl.Transformers.Tests.Unit)",
+            "value": 84.52,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang",
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "be97cbeabf01829062daec28410b7cb1fc045a1e",
+          "message": "chore(deps): bump ReSharper CLT 2026.3.1, ReportGenerator 5.6.3, docfx 2.82.0 (config-only, from #848) (#851)\n\n.config/dotnet-tools.json is guarded here, so it goes in its own PR ahead of #848.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T15:17:08Z",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Transformers/commit/be97cbeabf01829062daec28410b7cb1fc045a1e"
+        },
+        "date": 1797143040489,
         "tool": "customBiggerIsBetter",
         "benches": [
           {
