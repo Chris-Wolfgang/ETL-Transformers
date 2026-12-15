@@ -32,7 +32,7 @@
       Microsoft.NET.Test.Sdk is pinned to [17.13.0] on the pre-net8.0 slots for the same reason:
       17.14.x and every 18.x ship only net8.0 + net462 assets.
     -->
-    <PackageReference Include="xunit.runner.visualstudio" Version="[2.4.5]" NoWarn="NU1701"
+    <PackageReference Include="xunit.runner.visualstudio" Version="[2.8.2]" NoWarn="NU1701"
                       Condition="'$(TargetFramework)' == 'netcoreapp3.1' Or '$(TargetFramework)' == 'net5.0'">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
