@@ -59,8 +59,8 @@
     on net5.0+ would hand every net8.0/net9.0 consumer two "doesn't support net8.0" warnings.
   -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net462' OR '$(TargetFramework)' == 'net472' OR '$(TargetFramework)' == 'net48' OR '$(TargetFramework)' == 'net481' OR '$(TargetFramework)' == 'netstandard2.0'">
-    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.0" />
-    <PackageReference Include="System.Threading.Channels" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.1" />
+    <PackageReference Include="System.Threading.Channels" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>
