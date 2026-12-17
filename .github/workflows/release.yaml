@@ -217,9 +217,10 @@ jobs:
               }
 
               if ($msbuildExitCode -ne 0) {
-                # MSBuild query failed, fall back to running tests without explicit --framework
-                Write-Warning "MSBuild query failed for $($testProj.Name). Tests will run without explicit --framework."
-                $frameworks = @('')
+                # A failed query must fail the release, as in pr.yaml: running without
+                # --framework tests only the SDK's default framework (issue #875).
+                Write-Error "❌ MSBuild query of the target frameworks failed for $($testProj.Name)"
+                exit 1
               } else {
                 # MSBuild succeeded, parse the output
                 $resolvedFrameworks = @()
@@ -249,8 +250,8 @@ jobs:
                 if ($resolvedFrameworks.Count -gt 0) {
                   $frameworks = $resolvedFrameworks
                 } else {
-                  Write-Warning "MSBuild query returned no target frameworks for $($testProj.Name). Tests will run without explicit --framework."
-                  $frameworks = @('')
+                  Write-Error "❌ MSBuild query returned no target frameworks for $($testProj.Name)"
+                  exit 1
                 }
               }
             }
@@ -258,57 +259,43 @@ jobs:
             Write-Host "Detected frameworks: $($frameworks -join ', ')" -ForegroundColor Cyan
 
             foreach ($fw in $frameworks) {
-              if ([string]::IsNullOrWhiteSpace($fw)) {
-                Write-Host "Testing project $($testProj.Name) without explicit --framework (using SDK/MSBuild defaults)" -ForegroundColor Yellow
-
-                # When framework cannot be determined, run tests once without specifying --framework.
-                # Collect coverage in this case to avoid missing data due to unknown TFM.
-                dotnet test $testProj.FullName `
-                  --configuration Release `
-                  --no-build `
-                  --no-restore `
-                  --collect:"XPlat Code Coverage" `
-                  --results-directory "./TestResults" `
-                  --logger "console;verbosity=minimal"
-
-                if ($LASTEXITCODE -ne 0) {
-                  Write-Error "❌ Tests failed (no explicit TargetFramework) in $($testProj.Name)"
-                  exit $LASTEXITCODE
-                }
-
-                continue
-              }
-
               Write-Host "Testing framework: $fw" -ForegroundColor Yellow
 
-              # Collect coverage only for .NET 5.0+ TFMs; still run tests for all frameworks
+              # Collect coverage only for .NET 5.0+ TFMs; still run tests for all frameworks.
+              # Coverage uses coverlet.runsettings, as pr.yaml does, so the release gate
+              # measures under the same exclusions as the PR gate (issue #875).
+              $testArgs = @(
+                $testProj.FullName,
+                '--configuration', 'Release',
+                '--framework', $fw,
+                '--no-build',
+                '--no-restore',
+                '--results-directory', './TestResults',
+                '--logger', 'console;verbosity=minimal'
+              )
               if ($fw -match '^net([5-9]|[1-9][0-9]+)\.') {
-                dotnet test $testProj.FullName `
-                  --configuration Release `
-                  --framework $fw `
-                  --no-build `
-                  --no-restore `
-                  --collect:"XPlat Code Coverage" `
-                  --results-directory "./TestResults" `
-                  --logger "console;verbosity=minimal"
-              } else {
-                # For older frameworks (e.g., netstandard, net4x, net3x, etc.), run tests without coverage
-                dotnet test $testProj.FullName `
-                  --configuration Release `
-                  --framework $fw `
-                  --no-build `
-                  --no-restore `
-                  --results-directory "./TestResults" `
-                  --logger "console;verbosity=minimal"
+                $testArgs += '--collect:XPlat Code Coverage'
+                if (Test-Path 'coverlet.runsettings') {
+                  $testArgs += @('--settings', 'coverlet.runsettings')
+                }
               }
 
-              if ($LASTEXITCODE -ne 0) {
-                if ($fw) {
-                  Write-Error "❌ Tests failed for $fw in $($testProj.Name)"
-                } else {
-                  Write-Error "❌ Tests failed in $($testProj.Name)"
-                }
-                exit $LASTEXITCODE
+              # `dotnet test` exits 0 when the runner finds no tests, so read the summary:
+              # a framework that ran zero tests fails the release (pr.yaml has the same guard).
+              $testLog = [System.IO.Path]::GetTempFileName()
+              dotnet test @testArgs 2>&1 | Tee-Object -FilePath $testLog
+              $testExit = $LASTEXITCODE
+
+              if ($testExit -ne 0) {
+                Write-Error "❌ Tests failed for $fw in $($testProj.Name)"
+                exit $testExit
+              }
+
+              $testOutput = Get-Content $testLog -Raw
+              Remove-Item $testLog -Force -ErrorAction SilentlyContinue
+              if ($testOutput -match 'No test is available' -or $testOutput -notmatch '(?i)total(?: tests)?:\s*[1-9][0-9]*') {
+                Write-Error "❌ Zero tests ran for $fw in $($testProj.Name) - the test adapter found nothing to execute"
+                exit 1
               }
             }
             Write-Host ""
@@ -342,6 +329,13 @@ jobs:
           # Parse coverage and enforce threshold per module (matching pr.yaml)
           $summaryContent = Get-Content CoverageReport/Summary.txt
           $threshold = if ($env:CODECOV_MINIMUM) { [int]$env:CODECOV_MINIMUM } else { 95 }
+          # Test assemblies (projects under tests/, identified by location as in pr.yaml)
+          # are gated at 100%, as on a PR (issue #875).
+          $testThreshold = if ($env:CODECOV_TEST_MINIMUM) { [int]$env:CODECOV_TEST_MINIMUM } else { 100 }
+          $testAssemblies = @(Get-ChildItem -Path tests -Recurse -File -Include *.csproj, *.vbproj, *.fsproj -ErrorAction SilentlyContinue | ForEach-Object {
+            $m = [regex]::Match((Get-Content $_.FullName -Raw), '<AssemblyName>([^<]+)</AssemblyName>')
+            if ($m.Success) { $m.Groups[1].Value.Trim() } else { $_.BaseName }
+          })
           $failedModules = @()
           $coverageFound = $false
 
@@ -351,14 +345,15 @@ jobs:
               $coverageFound = $true
               $module = $matches[1]
               $coverage = [decimal]$matches[2]
+              $applies = if ($testAssemblies -contains $module) { $testThreshold } else { $threshold }
 
               Write-Host "Checking module: '$module' - Coverage: ${coverage}%" -ForegroundColor Cyan
 
-              if ($coverage -lt $threshold) {
-                Write-Host "  ❌ FAIL: Below ${threshold}% threshold" -ForegroundColor Red
-                $failedModules += "$module (${coverage}%)"
+              if ($coverage -lt $applies) {
+                Write-Host "  ❌ FAIL: Below ${applies}% threshold" -ForegroundColor Red
+                $failedModules += "$module (${coverage}%, needs ${applies}%)"
               } else {
-                Write-Host "  ✅ PASS: Meets ${threshold}% threshold" -ForegroundColor Green
+                Write-Host "  ✅ PASS: Meets ${applies}% threshold" -ForegroundColor Green
               }
             }
           }
@@ -374,7 +369,7 @@ jobs:
             Write-Host "==========================================" -ForegroundColor Red
             Write-Host "❌ COVERAGE GATE FAILED" -ForegroundColor Red
             Write-Host "==========================================" -ForegroundColor Red
-            Write-Host "Modules below ${threshold}% coverage: $($failedModules -join ', ')" -ForegroundColor Red
+            Write-Host "Modules below their coverage threshold: $($failedModules -join ', ')" -ForegroundColor Red
             exit 1
           }
 
@@ -477,9 +472,10 @@ jobs:
           $packages = Get-ChildItem -Path $packagesPath -Filter '*.nupkg' -ErrorAction SilentlyContinue
 
           if ($packages.Count -eq 0) {
-            Write-Warning "No .nupkg files were produced during packing - downstream publish and release jobs will be skipped"
-            "has-packages=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-            exit 0
+            # src/ has projects (the no-projects case returned above), so a release that
+            # packs nothing is a failure, not a green run that publishes nothing (issue #875).
+            Write-Error "❌ No .nupkg files were produced from the projects in src/ - nothing to publish"
+            exit 1
           }
 
           # At least one package was created successfully
@@ -618,7 +614,10 @@ jobs:
             dotnet CycloneDX $proj.FullName --output $sbomDir --filename $sbomName --json
 
             if ($LASTEXITCODE -ne 0) {
-              Write-Warning "⚠️ SBOM generation failed for $($proj.Name) - continuing"
+              # A release ships its SBOM; the upload step skips a missing file silently,
+              # so a failed generation must fail here (issue #875).
+              Write-Error "❌ SBOM generation failed for $($proj.Name)"
+              exit 1
             } else {
               Write-Host "✅ SBOM generated: $sbomName" -ForegroundColor Green
             }
