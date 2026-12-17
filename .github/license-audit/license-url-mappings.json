@@ -1,10 +1,17 @@
 {
+  "_comment": "The one URL-to-licence mapping, read by both license-audit.yaml (the gate) and scripts/third-party-notices.ps1 (the shipped notices), so the two never name different licences for one URL (issue #880). For packages that expose a licence URL instead of an SPDX expression. LinkId=329770 is the MICROSOFT .NET LIBRARY license (proprietary but freely redistributable with the package) - mapped to its own identifier, which allowed-licenses.json lists explicitly; the dotnet/standard LICENSE.TXT really is MIT. xunit 2.x packages (xunit.abstractions and friends) point at the repo license.txt, which is Apache-2.0. K4os.Compression.LZ4 / K4os.Compression.LZ4.Streams / K4os.Hash.xxHash (Milosz Krajewski) point at their repo LICENSE files, which are MIT. Effort.EF6 (zzzprojects EntityFramework-Effort) and its dependencies NMemory (zzzprojects) and Fare (moodmosaic) likewise point at their repo LICENSE files, all MIT.",
   "https://licenses.nuget.org/MIT": "MIT",
   "https://licenses.nuget.org/Apache-2.0": "Apache-2.0",
   "https://raw.githubusercontent.com/dotnet/corefx/master/LICENSE.TXT": "MIT",
   "https://github.com/dotnet/standard/blob/master/LICENSE.TXT": "MIT",
   "https://github.com/dotnet/runtime/blob/main/LICENSE.TXT": "MIT",
-  "http://go.microsoft.com/fwlink/?LinkId=329770": "MS-EULA",
+  "http://go.microsoft.com/fwlink/?LinkId=329770": "MS-.NET-Library",
   "https://www.microsoft.com/web/webpi/eula/net_library_eula_enu.htm": "MS-EULA",
-  "https://dotnet.microsoft.com/en/dotnet_library_license.htm": "MS-EULA"
+  "https://dotnet.microsoft.com/en/dotnet_library_license.htm": "MS-EULA",
+  "https://raw.githubusercontent.com/xunit/xunit/master/license.txt": "Apache-2.0",
+  "https://github.com/MiloszKrajewski/K4os.Compression.LZ4/blob/master/LICENSE?raw=true": "MIT",
+  "https://raw.githubusercontent.com/MiloszKrajewski/K4os.Hash.xxHash/master/LICENSE": "MIT",
+  "https://github.com/zzzprojects/EntityFramework-Effort/blob/master/LICENSE": "MIT",
+  "https://github.com/zzzprojects/nmemory/blob/master/LICENSE": "MIT",
+  "https://github.com/moodmosaic/Fare/blob/master/LICENCE": "MIT"
 }
