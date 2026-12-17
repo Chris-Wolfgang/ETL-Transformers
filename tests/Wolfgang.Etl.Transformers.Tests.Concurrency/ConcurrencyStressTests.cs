@@ -36,25 +36,37 @@ public sealed class ConcurrencyStressTests
 
 
     [Fact]
-    public async Task CancellationDuringEnumeration_does_not_deadlock()
+    public async Task CancellationDuringEnumeration_ends_with_OperationCanceledException_without_deadlock()
     {
         for (var i = 0; i < Repetitions; i++)
         {
-            await Scenarios.CancellationDuringEnumerationAsync();
+            await WithinDeadlineAsync(Scenarios.CancellationDuringEnumerationAsync());
         }
     }
 
 
-    // Companion to the above. Covers the race outcome where cancellation LOSES —
-    // consumer completes before Cancel() runs. Same shared implementation as the
-    // wins-the-race scenario, so the pair jointly exercises both branches of the
-    // try/catch that swallows OCE (#225).
+    // Companion to the above: the token is cancelled only after the enumeration has finished,
+    // which must complete normally with every item (#225, #866).
     [Fact]
     public async Task EnumerationBeforeLateCancellation_completes_normally_without_deadlock()
     {
         for (var i = 0; i < Repetitions; i++)
         {
-            await Scenarios.EnumerationBeforeLateCancellationAsync();
+            await WithinDeadlineAsync(Scenarios.EnumerationBeforeLateCancellationAsync());
         }
     }
+
+
+    // A deadlock fails the test instead of hanging the run: the real scheduler has no
+    // deadlock detector, so each repetition gets a generous deadline.
+    private static async Task WithinDeadlineAsync(Task scenario)
+    {
+        var finished = await Task.WhenAny(scenario, Task.Delay(Deadline));
+
+        Assert.Same(scenario, finished);
+        await scenario;
+    }
+
+
+    private static readonly System.TimeSpan Deadline = System.TimeSpan.FromSeconds(30);
 }
