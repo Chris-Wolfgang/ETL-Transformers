@@ -84,8 +84,8 @@ internal static class Scenarios
         var buffered = new BufferedTransformer<int>(4);
 
         long count = 0;
-        var cancelled = false;
-        try
+
+        async Task EnumerateAsync()
         {
             await foreach (var _ in buffered.TransformAsync(RangeAsync(ItemCount))
                 .WithCancellation(cts.Token)
@@ -98,10 +98,13 @@ internal static class Scenarios
                 }
             }
         }
-        catch (System.OperationCanceledException)
-        {
-            cancelled = true;
-        }
+
+        // Observed through the task's state rather than a try/catch: an async method that
+        // throws OperationCanceledException ends Canceled, and no line here is reachable only
+        // when the enumeration (wrongly) runs to its end.
+        var enumeration = EnumerateAsync();
+        await Task.WhenAny(enumeration).ConfigureAwait(false);
+        var cancelled = enumeration.IsCanceled;
 
         Specification.Assert(count >= 1, "The first item must be read before cancellation is requested.");
         Specification.Assert(cancelled, "Cancellation during buffered enumeration must end it with OperationCanceledException.");
