@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Abstractions;
@@ -84,21 +85,25 @@ public class TokenObservedOverNonCooperativeSourceTests
         using var cts = new CancellationTokenSource();
         var innerPulls = 0;
 
-        IEnumerable<int> Inner()
-        {
-            for (var i = 0; i < 1000; i++)
-            {
-                innerPulls++;
-                if (innerPulls == CancelOnPull)
+        // A projection rather than an iterator method, so no line of the test double is left
+        // unreached when the transformer stops the inner sequence early.
+        var inner = Enumerable
+            .Range(0, 1000)
+            .Select
+            (
+                i =>
                 {
-                    cts.Cancel();
+                    innerPulls++;
+                    if (innerPulls == CancelOnPull)
+                    {
+                        cts.Cancel();
+                    }
+
+                    return i;
                 }
+            );
 
-                yield return i;
-            }
-        }
-
-        var sut = new SelectManyTransformer<int, int>(_ => Inner());
+        var sut = new SelectManyTransformer<int, int>(_ => inner);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>
         (
