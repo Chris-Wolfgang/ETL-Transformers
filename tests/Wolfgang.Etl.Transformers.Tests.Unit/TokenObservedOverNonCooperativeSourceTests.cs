@@ -36,6 +36,7 @@ public class TokenObservedOverNonCooperativeSourceTests
         "Take", "TakeWhile-sync", "TakeWhile-async",
         "Chunk",
         "ProgressReporting-sync", "ProgressReporting-async",
+        "Throttle",
     };
 
 
@@ -75,6 +76,40 @@ public class TokenObservedOverNonCooperativeSourceTests
 
 
 
+    [Fact]
+    public async Task SelectMany_with_a_sync_selector_stops_a_long_inner_sequence_when_the_token_is_cancelled()
+    {
+        // The token is cancelled while the inner sequence of the first (and only) outer item is
+        // being read, so only a check between inner items can observe it (issue #861).
+        using var cts = new CancellationTokenSource();
+        var innerPulls = 0;
+
+        IEnumerable<int> Inner()
+        {
+            for (var i = 0; i < 1000; i++)
+            {
+                innerPulls++;
+                if (innerPulls == CancelOnPull)
+                {
+                    cts.Cancel();
+                }
+
+                yield return i;
+            }
+        }
+
+        var sut = new SelectManyTransformer<int, int>(_ => Inner());
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>
+        (
+            () => Drain(sut)(ToAsync(new[] { 1 }), cts.Token)
+        );
+
+        Assert.Equal(CancelOnPull, innerPulls);
+    }
+
+
+
     private static Func<IAsyncEnumerable<int>, CancellationToken, Task> Drain<TOut>(ITransformWithCancellationAsync<int, TOut> sut)
         where TOut : notnull
         => async (items, token) =>
@@ -106,6 +141,8 @@ public class TokenObservedOverNonCooperativeSourceTests
         "TakeWhile-async" => Drain(new TakeWhileTransformer<int>(_ => new ValueTask<bool>(true))),
         "Chunk" => Drain(new ChunkTransformer<int>(SourceLength)),
         "ProgressReporting-sync" => Drain(new ProgressReportingTransformer<int>(_ => { })),
+        // A zero interval never delays, so only the per-item check can observe the token (#861).
+        "Throttle" => Drain(new ThrottleTransformer<int>(TimeSpan.Zero)),
         _ => Drain(new ProgressReportingTransformer<int>(_ => default)),
     };
 

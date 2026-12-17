@@ -250,6 +250,8 @@ public sealed class SelectManyTransformer<TSource, TDestination> : ITransformWit
             {
                 while (true)
                 {
+                    // Per inner item: a long or unbounded inner sequence must stay interruptible.
+                    token.ThrowIfCancellationRequested();
                     TDestination current;
                     try
                     {
