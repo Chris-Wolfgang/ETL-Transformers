@@ -85,6 +85,10 @@ public class TokenObservedOverNonCooperativeSourceTests
         using var cts = new CancellationTokenSource();
         var innerPulls = 0;
 
+        // The projection captures the Cancel delegate, not the source the using disposes, so it
+        // holds no reference that could outlive the using scope.
+        Action cancel = cts.Cancel;
+
         // A projection rather than an iterator method, so no line of the test double is left
         // unreached when the transformer stops the inner sequence early.
         var inner = Enumerable
@@ -96,7 +100,7 @@ public class TokenObservedOverNonCooperativeSourceTests
                     innerPulls++;
                     if (innerPulls == CancelOnPull)
                     {
-                        cts.Cancel();
+                        cancel();
                     }
 
                     return i;
