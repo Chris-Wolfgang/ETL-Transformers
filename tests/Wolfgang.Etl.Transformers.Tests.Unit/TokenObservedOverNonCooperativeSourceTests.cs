@@ -128,7 +128,9 @@ public class TokenObservedOverNonCooperativeSourceTests
         "Where-sync" => Drain(new WhereTransformer<int>(_ => true)),
         "Where-async" => Drain(new WhereTransformer<int>(_ => new ValueTask<bool>(true))),
         "SelectMany-sync" => Drain(new SelectManyTransformer<int, int>(i => new[] { i })),
-        "SelectMany-async" => Drain(new SelectManyTransformer<int, int>(i => ToAsync(new[] { i }))),
+        // The inner sequence ignores the token too: a cooperative inner sequence (ToAsync) would
+        // throw on its own and hide a missing per-item check in the transformer (issue #865).
+        "SelectMany-async" => Drain(new SelectManyTransformer<int, int>(TokenIgnoringSingle)),
         "Cast" => Drain(new CastTransformer<int, int>()),
         "OfType" => Drain(new OfTypeTransformer<int, int>()),
         "Distinct" => Drain(new DistinctTransformer<int>()),
@@ -145,6 +147,16 @@ public class TokenObservedOverNonCooperativeSourceTests
         "Throttle" => Drain(new ThrottleTransformer<int>(TimeSpan.Zero)),
         _ => Drain(new ProgressReportingTransformer<int>(_ => default)),
     };
+
+
+
+    // An inner sequence with no [EnumeratorCancellation] token, so the token handed to its
+    // enumerator reaches nothing.
+    private static async IAsyncEnumerable<int> TokenIgnoringSingle(int item)
+    {
+        await Task.Yield();
+        yield return item;
+    }
 
 
 
