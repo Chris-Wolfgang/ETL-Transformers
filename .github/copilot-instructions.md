@@ -80,7 +80,7 @@ root/
   the changelog-fragment check, ReSharper InspectCode, Stage 1 Linux tests + coverage gate,
   Stage 2 Windows tests (.NET 5.0-10.0 and .NET Framework 4.6.2-4.8.1), Stage 3 macOS tests, DevSkim
 - **`protected-files.yaml`**: fails a PR that mixes protected configuration files with other changes
-- **`release.yaml`**: runs when a GitHub Release is published; see `docs/RELEASE-WORKFLOW-SETUP.md`
+- **`release.yaml`**: runs when a `v*` tag is pushed; it attaches the assets to a draft release, then publishes it; see `docs/RELEASE-WORKFLOW-SETUP.md`
 - Further scheduled / on-demand workflows: CodeQL, Semgrep, Scorecard, AOT, fuzzing, Stryker,
   benchmarks, SBOM, SourceLink, reproducible build, license audit and others under `.github/workflows/`
 - **Issue Templates**, **PR Template**, **CODEOWNERS** (`@Chris-Wolfgang`), **Dependabot**
