@@ -40,7 +40,7 @@ public sealed class ConcurrencyStressTests
     {
         for (var i = 0; i < Repetitions; i++)
         {
-            await WithinDeadlineAsync(Scenarios.CancellationDuringEnumerationAsync());
+            await WithinDeadlineAsync(Scenarios.CancellationDuringEnumerationAsync);
         }
     }
 
@@ -52,15 +52,17 @@ public sealed class ConcurrencyStressTests
     {
         for (var i = 0; i < Repetitions; i++)
         {
-            await WithinDeadlineAsync(Scenarios.EnumerationBeforeLateCancellationAsync());
+            await WithinDeadlineAsync(Scenarios.EnumerationBeforeLateCancellationAsync);
         }
     }
 
 
     // A deadlock fails the test instead of hanging the run: the real scheduler has no
-    // deadlock detector, so each repetition gets a generous deadline.
-    private static async Task WithinDeadlineAsync(Task scenario)
+    // deadlock detector, so each repetition gets a generous deadline. The scenario is started
+    // here, so the awaited task is one this method began (VSTHRD003).
+    private static async Task WithinDeadlineAsync(System.Func<Task> startScenario)
     {
+        var scenario = startScenario();
         var finished = await Task.WhenAny(scenario, Task.Delay(Deadline));
 
         Assert.Same(scenario, finished);

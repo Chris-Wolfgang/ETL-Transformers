@@ -85,16 +85,21 @@ internal static class Scenarios
 
         long count = 0;
 
+        // The local function captures the token and a delegate bound to Cancel, not the
+        // CancellationTokenSource the using disposes (InspectCode AccessToDisposedClosure).
+        var token = cts.Token;
+        System.Action cancel = cts.Cancel;
+
         async Task EnumerateAsync()
         {
             await foreach (var _ in buffered.TransformAsync(RangeAsync(ItemCount))
-                .WithCancellation(cts.Token)
+                .WithCancellation(token)
                 .ConfigureAwait(false))
             {
                 count++;
                 if (count == 1)
                 {
-                    cts.Cancel();
+                    cancel();
                 }
             }
         }
