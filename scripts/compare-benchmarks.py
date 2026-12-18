@@ -18,6 +18,11 @@ trip the gate on their own. The exception: when both runs have results but share
 benchmark at all (a rename of every benchmark, say), nothing could be compared, and that is
 reported as ``regressed=true`` rather than read as a pass.
 
+``--alloc-informational REGEX`` (repeatable) names benchmarks whose allocation count is not
+stable from run to run, such as several pipelines contending on few cores: their allocation
+delta is still shown, marked ℹ️ when it is over the threshold, but never trips the gate. Their
+time is gated as usual.
+
 Used by ``.github/workflows/pr-benchmarks.yaml``. Pure standard library so it runs on any
 runner with Python 3 and needs no jq.
 """
@@ -27,6 +32,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 
 # A benchmark that newly allocates from a zero baseline has no finite percentage; use a
@@ -95,8 +101,19 @@ def main() -> int:
         default=0.0,
         help="absolute floor: an allocation regression must also grow by at least this many bytes",
     )
+    parser.add_argument(
+        "--alloc-informational",
+        action="append",
+        default=[],
+        metavar="REGEX",
+        help=(
+            "benchmark FullName pattern (re.search) whose allocation delta is reported but "
+            "never gated; repeatable. Time is still gated."
+        ),
+    )
     parser.add_argument("--out", required=True, help="markdown comment body output path")
     args = parser.parse_args()
+    alloc_informational = [re.compile(pattern) for pattern in args.alloc_informational]
 
     base = collect(args.base_dir)
     head = collect(args.head_dir)
@@ -119,6 +136,7 @@ def main() -> int:
                 "a_pct": pct(b["alloc"], h["alloc"], is_alloc=True),
                 "t_abs": h["mean"] - b["mean"],
                 "a_abs": h["alloc"] - b["alloc"],
+                "a_info": any(p.search(name) for p in alloc_informational),
             }
         )
 
@@ -131,8 +149,10 @@ def main() -> int:
         too lets the percentage stay tight for the benchmarks big enough to measure.
         """
         time_bad = row["t_pct"] > args.time_threshold and row["t_abs"] >= args.time_floor_ns
-        alloc_bad = row["a_pct"] > args.alloc_threshold and row["a_abs"] >= args.alloc_floor_bytes
-        return time_bad or alloc_bad
+        return time_bad or (alloc_over(row) and not row["a_info"])
+
+    def alloc_over(row: dict) -> bool:
+        return row["a_pct"] > args.alloc_threshold and row["a_abs"] >= args.alloc_floor_bytes
 
     regressions = [r for r in rows if is_regression(r)]
 
@@ -167,13 +187,20 @@ def main() -> int:
         lines.append("|---|---|---|---|---|")
         # Worst offenders first: allocation regressions dominate, then time.
         for row in sorted(rows, key=lambda r: (-min(r["a_pct"], NEW_ALLOC_SENTINEL), -r["t_pct"])):
-            flag = "⚠️ " if is_regression(row) else ""
+            flag = "⚠️ " if is_regression(row) else ("ℹ️ " if row["a_info"] and alloc_over(row) else "")
             lines.append(
                 f"| {flag}`{row['key']}` "
                 f"| {fmt_ns(row['b_mean'])} → {fmt_ns(row['h_mean'])} | {fmt_pct(row['t_pct'])} "
                 f"| {fmt_bytes(row['b_alloc'])} → {fmt_bytes(row['h_alloc'])} | {fmt_pct(row['a_pct'])} |"
             )
 
+    if alloc_informational:
+        lines += [
+            "",
+            "ℹ️ Allocations are informational (shown, not gated) for benchmarks matching: "
+            + ", ".join(f"`{p.pattern}`" for p in alloc_informational)
+            + ". Their time is still gated.",
+        ]
     if added:
         lines += ["", "**New benchmarks (not gated):** " + ", ".join(f"`{a}`" for a in added)]
     if removed:
