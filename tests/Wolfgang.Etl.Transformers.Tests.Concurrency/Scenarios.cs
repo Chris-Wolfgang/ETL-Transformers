@@ -71,60 +71,70 @@ internal static class Scenarios
 
 
     /// <summary>
-    /// Cancellation arrives from another task while a buffered pipeline is being enumerated.
-    /// The enumeration must terminate (cleanly completing or throwing
-    /// <see cref="System.OperationCanceledException"/>) rather than deadlock — Coyote's
-    /// deadlock detector fails the test if the producer/consumer hangs.
+    /// Cancellation arrives while a buffered pipeline is being enumerated: the consumer cancels the
+    /// token after reading the first item, while the background producer is still filling the
+    /// channel, so cancellation races the producer. Whatever the interleaving, the enumeration must end
+    /// with <see cref="System.OperationCanceledException"/> (the source has more items than the
+    /// buffer holds, so it cannot complete) rather than run to the end or deadlock; Coyote's
+    /// deadlock detector fails the test if the producer/consumer hangs (issue #866).
     /// </summary>
-    public static Task CancellationDuringEnumerationAsync()
-        => RunBufferedConsumeSwallowingOceAsync(cancelBeforeAwait: true);
-
-
-    /// <summary>
-    /// Companion to <see cref="CancellationDuringEnumerationAsync"/> for the race outcome
-    /// where cancellation LOSES — the enumeration completes before <c>cts.Cancel()</c> fires
-    /// and the try body's normal-completion path runs. Same shape; the pair jointly asserts
-    /// "cancellation during buffered enumeration doesn't deadlock in either race outcome".
-    /// </summary>
-    public static Task EnumerationBeforeLateCancellationAsync()
-        => RunBufferedConsumeSwallowingOceAsync(cancelBeforeAwait: false);
-
-
-    // Shared body for the two cancellation-race scenarios above. Extracted so both race outcomes
-    // (cancel-wins-race and cancel-loses-race) cover the same try/catch structure — the
-    // cancel-loses variant is what reaches the try body's normal-completion path.
-    private static async Task RunBufferedConsumeSwallowingOceAsync(bool cancelBeforeAwait)
+    public static async Task CancellationDuringEnumerationAsync()
     {
         using var cts = new CancellationTokenSource();
         var buffered = new BufferedTransformer<int>(4);
 
-        // ReSharper disable once AccessToDisposedClosure — consumer is awaited below before `using var cts` exits, so cts is alive for the closure's full lifetime.
-        async Task ConsumeAsync()
+        long count = 0;
+
+        async Task EnumerateAsync()
         {
             await foreach (var _ in buffered.TransformAsync(RangeAsync(ItemCount))
                 .WithCancellation(cts.Token)
                 .ConfigureAwait(false))
             {
+                count++;
+                if (count == 1)
+                {
+                    cts.Cancel();
+                }
             }
         }
 
-        var consumer = ConsumeAsync();
-        if (cancelBeforeAwait)
+        // Observed through the task's state rather than a try/catch: an async method that
+        // throws OperationCanceledException ends Canceled, and no line here is reachable only
+        // when the enumeration (wrongly) runs to its end.
+        var enumeration = EnumerateAsync();
+        await Task.WhenAny(enumeration).ConfigureAwait(false);
+        var cancelled = enumeration.IsCanceled;
+
+        Specification.Assert(count >= 1, "The first item must be read before cancellation is requested.");
+        Specification.Assert(cancelled, "Cancellation during buffered enumeration must end it with OperationCanceledException.");
+        Specification.Assert(count < ItemCount, "A cancelled buffered enumeration must not run to the end of the source.");
+    }
+
+
+    /// <summary>
+    /// Companion to <see cref="CancellationDuringEnumerationAsync"/>: the token is cancelled only
+    /// after the enumeration has completed. The enumeration must complete normally with every
+    /// item, and the late cancellation must not throw from or disturb the finished pipeline. No
+    /// <see cref="System.OperationCanceledException"/> is caught, so a spurious one fails the
+    /// scenario (issue #866).
+    /// </summary>
+    public static async Task EnumerationBeforeLateCancellationAsync()
+    {
+        using var cts = new CancellationTokenSource();
+        var buffered = new BufferedTransformer<int>(4);
+
+        long count = 0;
+        await foreach (var _ in buffered.TransformAsync(RangeAsync(ItemCount))
+            .WithCancellation(cts.Token)
+            .ConfigureAwait(false))
         {
-            cts.Cancel();
+            count++;
         }
 
-        try
-        {
-            await consumer.ConfigureAwait(false);
-        }
-        catch (System.OperationCanceledException)
-        {
-            // Expected when cancellation wins the race — the scenario asserts the pipeline doesn't
-            // deadlock; whether OCE surfaces or the enumeration finishes first is fine.
-        }
+        cts.Cancel();
 
-        Specification.Assert(true, "Cancellation during buffered enumeration must not deadlock.");
+        Specification.Assert(count == ItemCount, "An enumeration that is not cancelled must yield every item.");
     }
 
 

@@ -36,7 +36,9 @@ public static class EtlPipelineOperatorExtensions
 {
     // Each operator guards only `pipeline`: the transformer constructor it wires in validates the
     // delegate (or key) argument under the same parameter name, so a second guard here would be
-    // unobservable dead code. `Log` composes through `Tap`, which guards `pipeline` for it.
+    // unobservable dead code. The exception is `Tap`: ProgressReportingTransformer names its
+    // delegate `callback`, so `Tap` guards `onItem` itself to report its own parameter name
+    // (issue #862). `Log` guards `format` and `sink` itself and composes through `Tap`.
 
     /// <summary>Filters the pipeline to items that satisfy a synchronous <paramref name="predicate"/>.</summary>
     /// <typeparam name="T">The item type. Must be non-null.</typeparam>
@@ -706,6 +708,7 @@ public static class EtlPipelineOperatorExtensions
         where T : notnull
     {
         ArgumentNullException.ThrowIfNull(pipeline);
+        ArgumentNullException.ThrowIfNull(onItem);
 
         return pipeline.Through(new ProgressReportingTransformer<T>(onItem));
     }
@@ -725,6 +728,7 @@ public static class EtlPipelineOperatorExtensions
         where T : notnull
     {
         ArgumentNullException.ThrowIfNull(pipeline);
+        ArgumentNullException.ThrowIfNull(onItem);
 
         return pipeline.Through(new ProgressReportingTransformer<T>(onItem));
     }

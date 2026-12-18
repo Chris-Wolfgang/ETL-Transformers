@@ -49,14 +49,21 @@ public class TransformerExtensionsTests
     // ---------- Then returns a ChainTransformer ----------
 
     [Fact]
-    public void Then_returns_a_ChainTransformer_with_the_two_supplied_transformers()
+    public async Task Then_returns_a_ChainTransformer_with_the_two_supplied_transformers()
     {
-        ITransformAsync<int, int> first = new PassThroughTransformer<int>();
-        ITransformAsync<int, int> second = new PassThroughTransformer<int>();
+        // Distinguishable stages: the output proves both supplied transformers ran, first then
+        // second (issue #867).
+        ITransformAsync<string, string> first = Append("a");
+        ITransformAsync<string, string> second = Append("b");
 
         var result = first.Then(second);
 
-        Assert.IsType<ChainTransformer<int, int, int>>(result);
+        Assert.IsType<ChainTransformer<string, string, string>>(result);
+        Assert.Equal
+        (
+            new[] { "xab" },
+            await CollectAsync(result.TransformAsync(ToAsync(new[] { "x" })))
+        );
     }
 
 
@@ -130,21 +137,27 @@ public class TransformerExtensionsTests
 
 
 
-    // ---------- chained .Then nests left-leaning (each wraps the prior chain) ----------
+    // ---------- chained .Then runs every stage in call order ----------
 
     [Fact]
-    public void Then_chained_calls_produce_left_leaning_nested_chains()
+    public async Task Then_chained_calls_run_every_transformer_in_call_order()
     {
-        ITransformAsync<int, int> a = new PassThroughTransformer<int>();
-        ITransformAsync<int, int> b = new PassThroughTransformer<int>();
-        ITransformAsync<int, int> c = new PassThroughTransformer<int>();
+        // The nesting itself is not observable through the public surface; what a caller relies
+        // on is that a.Then(b).Then(c) runs a, then b, then c, each exactly once (issue #867).
+        var chain = Append("a").Then(Append("b")).Then(Append("c"));
 
-        var chain = a.Then(b).Then(c);
-
-        // Outer is ChainTransformer<int, int, int>; its 'first' should itself be a
-        // ChainTransformer (the a.Then(b) result), not the original a.
-        Assert.IsType<ChainTransformer<int, int, int>>(chain);
+        Assert.IsType<ChainTransformer<string, string, string>>(chain);
+        Assert.Equal
+        (
+            new[] { "1abc", "2abc" },
+            await CollectAsync(chain.TransformAsync(ToAsync(new[] { "1", "2" })))
+        );
     }
+
+
+
+    private static ITransformAsync<string, string> Append(string marker) =>
+        new SelectTransformer<string, string>(s => s + marker);
 
 
 

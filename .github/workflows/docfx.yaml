@@ -570,16 +570,19 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "git remote add origin failed with exit code $LASTEXITCODE" }
             }
 
-            # Remove stale root files; preserve versions/, .git, .nojekyll, CNAME, dev.
+            # Remove stale root files; preserve versions/, .git, .nojekyll, CNAME, dev, coverage.
             # ('dev' is where benchmark-action/github-action-benchmark stores its
-            # chart + accumulated data.js — wiping it loses chart history on every release.)
+            # chart + accumulated data.js — wiping it loses chart history on every release.
+            # 'coverage' is owned by coverage-report.yaml (coverage/latest/ and
+            # coverage/<tag>/); wiping it deleted each release's report minutes after
+            # it was published, issue #869.)
             # Gated on DEPLOY_AS_LATEST=true because the root is only repopulated
             # (version-picker index.html, root versions.json, shared assets) in that
             # branch below — a rebuild of an older version (deploy_as_latest=false)
             # would otherwise strip the root and leave only /versions/<x>/ paths.
             if ($env:DEPLOY_AS_LATEST -eq 'true') {
               Get-ChildItem -Path $WORK_DIR -Force | Where-Object {
-                $_.Name -notin @('.git', 'CNAME', '.nojekyll', 'versions', 'dev')
+                $_.Name -notin @('.git', 'CNAME', '.nojekyll', 'versions', 'dev', 'coverage')
               } | Remove-Item -Recurse -Force
             } else {
               Write-Host "Skipping root cleanup — DEPLOY_AS_LATEST is not 'true', preserving existing site root."
@@ -661,8 +664,18 @@ jobs:
               $html | Set-Content -Path "$siteDir/index.html" -Encoding utf8NoBOM
               Write-Host "Generated root index.html (meta-refresh → versions/latest/)."
 
-              # Deploy site-root assets (root index.html + picker JS at /public/, etc.)
-              Copy-Item -Path "$siteDir/*" -Destination $WORK_DIR -Recurse -Force
+              # Deploy site-root assets (root index.html + picker JS at /public/, etc.).
+              # Not the docs build's own coverage report: /coverage/ belongs to
+              # coverage-report.yaml, and this report is already published under
+              # versions/<dir>/coverage/ (issue #869). Only its trend snapshots go to
+              # the root, to coverage/history/, where the next build restores them from.
+              Get-ChildItem -Path $siteDir -Force | Where-Object { $_.Name -ne 'coverage' } | Copy-Item -Destination $WORK_DIR -Recurse -Force
+              $historySrc = Join-Path $siteDir 'coverage/history'
+              if (Test-Path -LiteralPath $historySrc) {
+                $historyDest = Join-Path $WORK_DIR 'coverage/history'
+                New-Item -ItemType Directory -Force -Path $historyDest | Out-Null
+                Copy-Item -Path "$historySrc/*" -Destination $historyDest -Recurse -Force
+              }
               Write-Host "✅ Copied site-root assets"
             }
 
