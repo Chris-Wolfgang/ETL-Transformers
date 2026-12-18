@@ -53,7 +53,7 @@
   <!--
     Microsoft.Bcl.AsyncInterfaces (IAsyncEnumerable<T>, IAsyncDisposable) and System.Threading.Channels
     are in-box from netcoreapp3.0, so they are referenced only on the .NET Framework and netstandard2.0
-    slots. The 11.0.0 packages support only net462, netstandard2.0/2.1, net10.0 and net11.0, and ship a
+    slots. The 11.0.x packages support only net462, netstandard2.0/2.1, net10.0 and net11.0, and ship a
     buildTransitive targets file that warns on every older modern TFM; that warning flows to consumers,
     where this project's SuppressTfmSupportBuildWarnings does not reach (issue #814). Referencing them
     on net5.0+ would hand every net8.0/net9.0 consumer two "doesn't support net8.0" warnings.
