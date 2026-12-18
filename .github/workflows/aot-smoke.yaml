@@ -28,8 +28,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-  # Lets release.yaml gate publishing on this same workflow (`uses: ./.github/workflows/aot-smoke.yaml`)
-  # from the tagged commit.
+  # Lets another workflow gate on this same check (`uses: ./.github/workflows/aot-smoke.yaml`),
+  # for example a release from the tagged commit. release.yaml does not call it today.
   workflow_call:
 
 concurrency:
@@ -137,8 +137,25 @@ jobs:
               continue
             fi
             echo "== run $bin =="
-            if "$bin" < /dev/null; then
-              echo "$proj: native binary exited 0 on $RID."
+            log="$RUNNER_TEMP/aot-run-$name.log"
+            if "$bin" < /dev/null 2>&1 | tee "$log"; then
+              # A test suite under tests/ (the *.Tests.Aot binary) must also have run tests:
+              # xunit.v3's in-process runner can exit 0 having discovered none, so require its
+              # "Total: N" summary with N > 0, as aot.yaml does (issue #881). An AOT app has
+              # no such summary and needs only the exit code.
+              case "$proj" in
+                tests/*)
+                  if grep -qE 'Total: *[1-9][0-9]*' "$log"; then
+                    echo "$proj: native test binary exited 0 and ran tests on $RID."
+                  else
+                    echo "::error file=$proj::The native test binary reported no executed tests on $RID (no 'Total: N' summary with N > 0)."
+                    failed=1
+                  fi
+                  ;;
+                *)
+                  echo "$proj: native binary exited 0 on $RID."
+                  ;;
+              esac
             else
               rc=$?
               echo "::error file=$proj::Native binary exited $rc on $RID"
@@ -240,8 +257,25 @@ jobs:
               continue
             fi
             echo "== run $bin =="
-            if "$bin" < /dev/null; then
-              echo "$proj: native binary exited 0 on $RID."
+            log="$RUNNER_TEMP/aot-run-$name.log"
+            if "$bin" < /dev/null 2>&1 | tee "$log"; then
+              # A test suite under tests/ (the *.Tests.Aot binary) must also have run tests:
+              # xunit.v3's in-process runner can exit 0 having discovered none, so require its
+              # "Total: N" summary with N > 0, as aot.yaml does (issue #881). An AOT app has
+              # no such summary and needs only the exit code.
+              case "$proj" in
+                tests/*)
+                  if grep -qE 'Total: *[1-9][0-9]*' "$log"; then
+                    echo "$proj: native test binary exited 0 and ran tests on $RID."
+                  else
+                    echo "::error file=$proj::The native test binary reported no executed tests on $RID (no 'Total: N' summary with N > 0)."
+                    failed=1
+                  fi
+                  ;;
+                *)
+                  echo "$proj: native binary exited 0 on $RID."
+                  ;;
+              esac
             else
               rc=$?
               echo "::error file=$proj::Native binary exited $rc on $RID"
