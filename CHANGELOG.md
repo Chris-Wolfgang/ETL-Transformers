@@ -20,6 +20,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 
+## [0.10.1] - 2026-12-18
+
+### Fixed
+
+- `Tap(null)` now throws `ArgumentNullException` naming `onItem`, its own parameter, instead of `callback`. (#884)
+- The token overload of `ThrottleTransformer` now observes the token per item, so a cancelled run over a source that ignores the token stops instead of draining it when no pacing delay is due; `SelectManyTransformer` with a synchronous selector also checks the token between inner items. (#883)
+
+### Internal
+
+- Update `Wolfgang.Etl.Abstractions` and `Wolfgang.Etl.TestKit` to 0.29.0. No source or test changes were required. (#843)
+- `PackageValidationBaselineVersion` advances to 0.10.0 now that the release is on the NuGet CDN, so the next release validates its API surface against what actually shipped. (#845)
+- Update `Microsoft.Bcl.AsyncInterfaces` and `System.Threading.Channels` to 11.0.1 on the down-level target frameworks. (#855)
+- Comments in the source project, tests and benchmarks that named old versions or claimed missing coverage now match the code. (#896)
+
 ## [0.10.0] - 2026-12-07
 
 ### Fixed
@@ -375,7 +389,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - BenchmarkDotNet project for baseline performance measurement
 - Full DocFX API documentation site
 
-[Unreleased]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/Chris-Wolfgang/ETL-Transformers/compare/v0.8.0...v0.8.1
