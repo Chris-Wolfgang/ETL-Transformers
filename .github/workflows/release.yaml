@@ -669,7 +669,7 @@ jobs:
         env:
           SIGN_CERT_BASE64: ${{ secrets.NUGET_SIGN_CERT_BASE64 }}
           SIGN_CERT_PASSWORD: ${{ secrets.NUGET_SIGN_CERT_PASSWORD }}
-          TIMESTAMPER: http://timestamp.digicert.com
+          TIMESTAMPER: http://timestamp.digicert.com  # DevSkim: ignore DS137138 - RFC 3161 timestamping is plain HTTP; the response is itself signed
         run: |
           $certPath = Join-Path $env:RUNNER_TEMP 'signing-cert.pfx'
           [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:SIGN_CERT_BASE64))

@@ -46,7 +46,15 @@ jobs:
           # Every file the PR adds, modifies, renames, copies or deletes — the API's view of
           # the PR diff against its merge base, so a PR that is merely behind main is not
           # blamed for files main changed since it branched.
-          mapfile -t all_changed < <(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[] | .filename, (.previous_filename // empty)')
+          # Captured first, not read through `< <(gh ...)`: a command inside a process
+          # substitution can fail without set -e or pipefail seeing it, which turned an API
+          # error into an empty list and a pass (issue #870).
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[] | .filename, (.previous_filename // empty)')
+          mapfile -t all_changed <<< "$files"
+          if [ -z "$files" ] || [ ${#all_changed[@]} -eq 0 ]; then
+            echo "::error::The PR-files API returned no files; a pull request always changes at least one file, so the guard cannot classify this PR. Re-run the job."
+            exit 1
+          fi
           protected=(); other=()
           for file in "${all_changed[@]}"; do
             case "$file" in
@@ -54,8 +62,9 @@ jobs:
               *)
                 # -i: Windows (and ReSharper on it) resolve names case-insensitively, so
                 # foo.dotsettings is as live as foo.DotSettings. The license-audit policy
-                # files are read from main by license-audit.yaml, so a change to them is
-                # configuration the PR cannot test - same rule as the workflows.
+                # files decide what license-audit.yaml lets through, and it reads the PR's
+                # own copies, so a change to them is gate configuration - same rule as the
+                # workflows.
                 if echo "$file" | grep -qiE '(\.(globalconfig|ruleset|DotSettings|editorconfig)|^\.github/workflows/.*\.ya?ml|^\.github/license-audit/.*\.json)$'; then protected+=("$file"); else other+=("$file"); fi ;;
             esac
           done

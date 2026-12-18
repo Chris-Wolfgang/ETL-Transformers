@@ -297,25 +297,38 @@ public class EtlPipelineOperatorExtensionsTests
 
 
     [Fact]
-    public void Operators_when_delegate_is_null_throw_ArgumentNullException()
+    public void Operators_when_delegate_is_null_throw_ArgumentNullException_naming_the_operator_parameter()
     {
         var pipeline = Pipe(1, 2, 3);
 
-        Assert.Throws<ArgumentNullException>(() => pipeline.Where((Func<int, bool>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.Where((Func<int, ValueTask<bool>>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.Select((Func<int, int>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.Select((Func<int, ValueTask<int>>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.SelectMany((Func<int, IEnumerable<int>>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.SelectMany((Func<int, IAsyncEnumerable<int>>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.DistinctBy((Func<int, int>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.TakeWhile((Func<int, bool>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.TakeWhile((Func<int, ValueTask<bool>>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.SkipWhile((Func<int, bool>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.SkipWhile((Func<int, ValueTask<bool>>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.Tap((Action<int>)null!));
+        AssertParamName("predicate", () => pipeline.Where((Func<int, bool>)null!));
+        AssertParamName("predicate", () => pipeline.Where((Func<int, ValueTask<bool>>)null!));
+        AssertParamName("selector", () => pipeline.Select((Func<int, int>)null!));
+        AssertParamName("selector", () => pipeline.Select((Func<int, ValueTask<int>>)null!));
+        AssertParamName("selector", () => pipeline.SelectMany((Func<int, IEnumerable<int>>)null!));
+        AssertParamName("selector", () => pipeline.SelectMany((Func<int, IAsyncEnumerable<int>>)null!));
+        AssertParamName("keySelector", () => pipeline.DistinctBy((Func<int, int>)null!));
+        AssertParamName("predicate", () => pipeline.TakeWhile((Func<int, bool>)null!));
+        AssertParamName("predicate", () => pipeline.TakeWhile((Func<int, ValueTask<bool>>)null!));
+        AssertParamName("predicate", () => pipeline.SkipWhile((Func<int, bool>)null!));
+        AssertParamName("predicate", () => pipeline.SkipWhile((Func<int, ValueTask<bool>>)null!));
+        AssertParamName("onItem", () => pipeline.Tap((Action<int>)null!));
         // ReSharper disable once RedundantCast — Tap has two same-arity overloads (Action<T> and Func<T, ValueTask>) with the same parameter name; the cast is required to pick the async overload.
-        Assert.Throws<ArgumentNullException>(() => pipeline.Tap((Func<int, ValueTask>)null!));
-        Assert.Throws<ArgumentNullException>(() => pipeline.Log(null!, _ => { }));
-        Assert.Throws<ArgumentNullException>(() => pipeline.Log(x => x.ToString(), null!));
+        AssertParamName("onItem", () => pipeline.Tap((Func<int, ValueTask>)null!));
+        AssertParamName("format", () => pipeline.Log(null!, _ => { }));
+        AssertParamName("sink", () => pipeline.Log(x => x.ToString(), null!));
+    }
+
+
+
+    private static void AssertParamName(string expected, Func<object> call)
+    {
+        var exception = Assert.Throws<ArgumentNullException>(call);
+
+        Assert.Equal
+        (
+            expected,
+            exception.ParamName
+        );
     }
 }
