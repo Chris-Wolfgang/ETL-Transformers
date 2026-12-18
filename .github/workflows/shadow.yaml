@@ -75,12 +75,17 @@ jobs:
             echo "::error::No BenchmarkDotNet baseline (*.json) in '$BASELINE_DIR' — the shadow gate cannot detect regressions. Commit a baseline captured from a release run (see $BASELINE_DIR/README.md)."
             exit 1
           fi
+          # ConcurrentBufferedPipelines runs 8 pipelines on a 4-core runner, and its allocations
+          # depend on thread interleaving: one commit allocated 143.3 KB and 296.9 KB on two
+          # nights (issue #831). Its allocation delta is reported but not gated.
+          unstable_alloc='ConcurrentEnumerationBenchmarks\.ConcurrentBufferedPipelines'
           # Full report (time and allocations) for the artifact, the issue and the summary.
           full=$(python3 scripts/compare-benchmarks.py \
             --base-dir "$BASELINE_DIR" \
             --head-dir "$BENCH_DIR/BenchmarkDotNet.Artifacts/results" \
             --time-threshold "$TIME_THRESHOLD" \
             --alloc-threshold "$ALLOC_THRESHOLD" \
+            --alloc-informational "$unstable_alloc" \
             --out "$RUNNER_TEMP/shadow-report.md")
           # Gate on allocations only. Time on hosted runners is too noisy for a nightly gate
           # on unchanged code (issue #810), so a time-only delta is informational.
@@ -89,6 +94,7 @@ jobs:
             --head-dir "$BENCH_DIR/BenchmarkDotNet.Artifacts/results" \
             --time-threshold inf \
             --alloc-threshold "$ALLOC_THRESHOLD" \
+            --alloc-informational "$unstable_alloc" \
             --out "$RUNNER_TEMP/shadow-alloc-report.md")
           echo "$alloc" | tee -a "$GITHUB_OUTPUT"
           if [ "$full" = "regressed=true" ] && [ "$alloc" = "regressed=false" ]; then
