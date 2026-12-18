@@ -1113,23 +1113,32 @@ jobs:
             # Split by semicolon for multi-targeting projects
             $allFrameworks = @($tfmRaw -split ';' | Where-Object { $_ })
 
-            # *.Tests.Integration.* projects do not run on this stage, as on Stage 3 (macOS).
-            # Windows runners cannot run the Linux containers those suites need, so every
-            # integration test would be Skipped and the assembly would report near-0% coverage
-            # against CODECOV_TEST_MINIMUM. Stage 1 (Linux, Docker available) runs them and
-            # gates their coverage. Skipped here, they never enter this stage's ran-assemblies
-            # ledger, so the row check below does not expect them either.
+            # Projects that set <RequiresLinuxContainers>true</RequiresLinuxContainers> do not run
+            # on this stage: Windows runners cannot run the Linux containers those suites need,
+            # so every test would be Skipped. Stage 1 (Linux, Docker available) runs them and
+            # gates their coverage; skipped here, they never enter this stage's ran-assemblies
+            # ledger. The marker decides, not the project name, as on Stages 3-5: an in-process
+            # *.Tests.Integration.* project runs here on every framework, .NET Framework
+            # included, which no other PR stage can run (issue #872). A failed evaluation fails
+            # the step, and so does any value other than true, false or empty.
             # The skip comes AFTER TFM discovery so a TFM Stage 1 cannot run (its allowlist is
             # net5.0-net11.0 + netcoreapp3.1; e.g. net48 or net8.0-windows) is still reported
             # as running nowhere, instead of vanishing with the project.
-            if ($testProj.Name -like '*.Tests.Integration.*') {
+            $rlcOut = @(dotnet msbuild $testProj.FullName -noLogo -getProperty:RequiresLinuxContainers 2>$null)
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error file=$($testProj.FullName)::MSBuild evaluation of RequiresLinuxContainers failed"; exit 1 }
+            $rlc = ("$($rlcOut | Where-Object { $_ -and $_.Trim() } | Select-Object -Last 1)" -replace '^RequiresLinuxContainers[=:]\s*', '').Trim().ToLowerInvariant()
+            if ($rlc -eq 'true') {
               $notOnStage1 = @($allFrameworks | Where-Object { $_ -notmatch '^(net(5\.0|6\.0|7\.0|8\.0|9\.0|10\.0|11\.0)|netcoreapp3\.1)$' })
               if ($notOnStage1.Count -gt 0) {
-                Write-Host "::warning file=$($testProj.FullName)::TFM(s) not covered by any CI stage: $($notOnStage1 -join ', ') — integration projects run only on Stage 1 (Linux), which does not run these TFMs."
+                Write-Host "::warning file=$($testProj.FullName)::TFM(s) not covered by any CI stage: $($notOnStage1 -join ', ') — projects that require Linux containers run only on Stage 1 (Linux), which does not run these TFMs."
               }
-              Write-Host "::notice file=$($testProj.FullName)::Integration test project skipped on Stage 2 (Windows cannot run Linux containers); it runs and is coverage-gated in Stage 1."
+              Write-Host "::notice file=$($testProj.FullName)::RequiresLinuxContainers=true: skipped on Stage 2 (Windows cannot run Linux containers); it runs and is coverage-gated in Stage 1."
               Write-Host ""
               continue
+            }
+            elseif ($rlc -ne '' -and $rlc -ne 'false') {
+              Write-Host "::error file=$($testProj.FullName)::RequiresLinuxContainers must be true or false, not '$rlc'"
+              exit 1
             }
 
             $frameworks = @($allFrameworks | Where-Object { $_ -match '^net(5\.0|6\.0|7\.0|8\.0|9\.0|10\.0|11\.0|462|47|471|472|48|481|coreapp3\.1)$' })
@@ -1589,18 +1598,7 @@ jobs:
           test_projects=()
           while IFS= read -r -d '' file; do
             test_projects+=("$file")
-          done < <(find ./tests -type f \( -name "*.csproj" -o -name "*.vbproj" -o -name "*.fsproj" \) -not -name "*.Tests.Integration.*" -print0)
-
-          # Report any integration test projects deliberately excluded from the
-          # coverage gate, so the skip is visible rather than silent (they are
-          # expected to run in a separate workflow).
-          excluded_integration=()
-          while IFS= read -r -d '' file; do
-            excluded_integration+=("$file")
-          done < <(find ./tests -type f \( -name "*.csproj" -o -name "*.vbproj" -o -name "*.fsproj" \) -name "*.Tests.Integration.*" -print0)
-          if [ ${#excluded_integration[@]} -gt 0 ]; then
-            echo "::notice::Excluded ${#excluded_integration[@]} integration test project(s) from the coverage gate (expected to run in a separate workflow): ${excluded_integration[*]}"
-          fi
+          done < <(find ./tests -type f \( -name "*.csproj" -o -name "*.vbproj" -o -name "*.fsproj" \) -print0)
 
           if [ ${#test_projects[@]} -eq 0 ]; then
             if find ./src -type f \( -name "*.csproj" -o -name "*.vbproj" -o -name "*.fsproj" \) -print -quit 2>/dev/null | grep -q .; then
@@ -1621,6 +1619,29 @@ jobs:
             echo "=========================================="
             echo "Testing project: $test_proj"
             echo "=========================================="
+
+            # Projects that set <RequiresLinuxContainers>true</RequiresLinuxContainers> are skipped
+            # here, as on Stages 2, 4 and 5: macOS runners cannot run the Linux containers those
+            # suites start. Stage 1 (Linux x64) runs and coverage-gates them. The marker decides,
+            # not the project name, so an in-process *.Tests.Integration.* project runs here
+            # (issue #872). A failed evaluation fails the step, and so does any value other than
+            # true, false or empty.
+            if ! rlc_out=$(dotnet msbuild "$test_proj" -noLogo -getProperty:RequiresLinuxContainers 2>"$RUNNER_TEMP/msbuild-eval.err"); then
+              echo "::error file=$test_proj::MSBuild evaluation of RequiresLinuxContainers failed for $test_proj"; cat "$RUNNER_TEMP/msbuild-eval.err"; exit 1
+            fi
+            rlc=$(printf '%s\n' "$rlc_out" | grep -v '^[[:space:]]*$' | tail -n1 | sed 's/^RequiresLinuxContainers[=:][[:space:]]*//' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]' || true)
+            case "$rlc" in
+              true)
+                echo "::notice file=$test_proj::RequiresLinuxContainers=true: skipped on Stage 3 (macOS cannot run Linux containers); it runs and is coverage-gated in Stage 1."
+                echo ""
+                continue
+                ;;
+              ''|false) ;;
+              *)
+                echo "::error file=$test_proj::RequiresLinuxContainers must be true or false, not '$rlc'"
+                exit 1
+                ;;
+            esac
 
             # Extract target frameworks via MSBuild property evaluation (handles multi-line XML
             # and Directory.Build.props inheritance). Filter to .NET 6+ for macOS ARM64 compatibility.
