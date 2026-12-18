@@ -26,7 +26,7 @@ import sys
 # relying on inline suppressions, whose matching varies across Semgrep versions.
 import defusedxml.ElementTree as ET
 
-TRX_NS = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
+TRX_NS = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"  # DevSkim: ignore DS137138 - an XML namespace name, never fetched
 
 _WHITESPACE = re.compile(r"\s+")
 # Redact absolute paths (Windows drive paths and common Unix runner roots) so a benign
