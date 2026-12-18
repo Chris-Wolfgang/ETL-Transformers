@@ -61,12 +61,13 @@ public class GlobalizationInvarianceTests
             var result = await CollectAsync
             (
                 new DistinctTransformer<string>(StringComparer.OrdinalIgnoreCase)
-                    .TransformAsync(ToAsync(new[] { "I", "i", "STRASSE", "strasse" }))
+                    .TransformAsync(ToAsync(new[] { "I", "i", "STRASSE", "strasse", "straße" }))
             );
 
             // OrdinalIgnoreCase folds case invariantly: "I"/"i" collapse, and the
-            // German "ß" is NOT expanded to "ss" (that would be culture/linguistic).
-            Assert.Equal(new[] { "I", "STRASSE" }, result);
+            // German "ß" is NOT expanded to "ss" (that would be culture/linguistic),
+            // so "straße" stays distinct from "STRASSE".
+            Assert.Equal(new[] { "I", "STRASSE", "straße" }, result);
         });
     }
 

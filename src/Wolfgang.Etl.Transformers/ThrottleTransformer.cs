@@ -157,6 +157,11 @@ public sealed class ThrottleTransformer<T> : ITransformWithCancellationAsync<T, 
 
         await foreach (var item in items.WithCancellation(token).ConfigureAwait(continueOnCapturedContext: false))
         {
+            // Per item as well: the delay below observes the token only when a wait is due, so
+            // with a zero interval, or a consumer already slower than the interval, a source that
+            // ignores the token would otherwise be drained after cancellation (issue #861).
+            token.ThrowIfCancellationRequested();
+
             if (hasPrevious && _minInterval > TimeSpan.Zero)
             {
                 var elapsed = TimeSpan.FromSeconds((_getTimestamp() - previousTimestamp) / (double)Stopwatch.Frequency);
