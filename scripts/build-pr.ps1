@@ -381,36 +381,47 @@ if (-not $SkipSecurity) {
     if (Restore-LocalTools) {
         dotnet devskim analyze `
             --source-code . `
-            --file-format text `
-            --output-file devskim-results.txt `
+            --file-format sarif `
+            --output-file devskim-results.sarif `
             --ignore-rule-ids DS176209 `
-            --ignore-globs "**/api/**,**/CoverageReport/**,**/TestResults/**"
+            --ignore-globs "**/api/**,**/CoverageReport/**,**/TestResults/**,**/.github/license-audit/license-url-mappings.json,**/.github/license-audit/url-license-mappings.json"
         # Mirror pr.yaml, where a non-zero exit fails the DevSkim step.
         $devskimExit = $LASTEXITCODE
         $devskimRan = ($devskimExit -eq 0)
     }
 
+    # Mirror pr.yaml: count the SARIF results and fail on any finding, whatever its
+    # severity; a missing or unreadable results file fails too (issue #871).
     if (-not $devskimRan) {
-        if (Test-Path "devskim-results.txt") { Get-Content "devskim-results.txt" -Raw | Write-Host }
         Write-Fail "DevSkim did not complete successfully (exit code $devskimExit)"
         $failed += "DevSkim"
-        Remove-Item "devskim-results.txt" -ErrorAction SilentlyContinue
     }
-    elseif (Test-Path "devskim-results.txt") {
-        $results = Get-Content "devskim-results.txt" -Raw
-        if ($results -and $results -match '(?i)(error|critical|high)') {
-            Write-Host $results
-            Write-Fail "DevSkim found security issues"
-            $failed += "DevSkim"
-        }
-        else {
-            Write-Pass "No critical security issues found"
-        }
-        Remove-Item "devskim-results.txt" -ErrorAction SilentlyContinue
+    elseif (-not (Test-Path "devskim-results.sarif")) {
+        Write-Fail "DevSkim wrote no results file"
+        $failed += "DevSkim"
     }
     else {
-        Write-Pass "No security issues found"
+        try {
+            $sarif = Get-Content "devskim-results.sarif" -Raw | ConvertFrom-Json
+            $findings = @($sarif.runs | ForEach-Object { $_.results } | Where-Object { $_ })
+            if ($findings.Count -gt 0) {
+                foreach ($finding in $findings) {
+                    $location = $finding.locations[0].physicalLocation
+                    Write-Host "$($location.artifactLocation.uri):$($location.region.startLine) [$($finding.level)] $($finding.ruleId) $($finding.message.text)"
+                }
+                Write-Fail "DevSkim reported $($findings.Count) finding(s); any finding fails"
+                $failed += "DevSkim"
+            }
+            else {
+                Write-Pass "No DevSkim findings"
+            }
+        }
+        catch {
+            Write-Fail "devskim-results.sarif is not valid SARIF: $($_.Exception.Message)"
+            $failed += "DevSkim"
+        }
     }
+    Remove-Item "devskim-results.sarif" -ErrorAction SilentlyContinue
 }
 
 # ============================================================================
