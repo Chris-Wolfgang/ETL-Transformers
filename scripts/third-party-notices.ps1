@@ -5,8 +5,9 @@
 
 .DESCRIPTION
     For each *.csproj under src/ (or the one given with -Project) runs `nuget-license`
-    over the project's full transitive dependency closure - the same policy files and
-    tool the License audit workflow uses - and renders the result as a Markdown table
+    over the project's full transitive dependency closure - the same tool, allow-list and
+    URL-to-licence mapping (license-url-mappings.json) the License audit workflow uses -
+    and renders the result as a Markdown table
     (package, version(s), license, copyright, project URL) at
     <project dir>/obj/THIRD-PARTY-NOTICES.md. Directory.Build.props packs that file
     into the package root when it exists, so release.yaml runs this script between
@@ -26,8 +27,8 @@
     repository whose licence policy lives in another tool) gets a ::warning and no notices
     file rather than failing the run: the licence GATE is license-audit.yaml's job, this
     script only renders attribution, and a missing attribution file must not block a
-    release. -Strict turns those warnings into a non-zero exit (what license-audit.yaml
-    uses on pull requests, so the drift is visible there).
+    release. -Strict turns those warnings into a non-zero exit, for a local check of the
+    drift (license-audit.yaml does not call this script; it runs nuget-license itself).
 
 .PARAMETER Project
     One project file to generate for. Default: every *.csproj under src/.
@@ -38,7 +39,7 @@
 
 .PARAMETER PolicyDirectory
     Directory holding allowed-licenses.json, ignored-packages.json,
-    url-license-mappings.json and package-overrides.json. Default: .github/license-audit.
+    license-url-mappings.json and package-overrides.json. Default: .github/license-audit.
 
 .PARAMETER Strict
     Exit 1 when nuget-license fails for any project (default: warn and skip that project).
@@ -60,7 +61,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if ($OutputPath -and -not $Project) { throw '-OutputPath requires -Project.' }
-foreach ($f in 'allowed-licenses.json', 'ignored-packages.json', 'url-license-mappings.json', 'package-overrides.json') {
+foreach ($f in 'allowed-licenses.json', 'ignored-packages.json', 'license-url-mappings.json', 'package-overrides.json') {
     if (-not (Test-Path (Join-Path $PolicyDirectory $f))) { throw "Policy file not found: $(Join-Path $PolicyDirectory $f)" }
 }
 
@@ -120,7 +121,7 @@ foreach ($proj in $projects) {
     $json = & dotnet nuget-license -i $proj.FullName -t `
         -a (Join-Path $PolicyDirectory 'allowed-licenses.json') `
         -ignore (Join-Path $PolicyDirectory 'ignored-packages.json') `
-        -mapping (Join-Path $PolicyDirectory 'url-license-mappings.json') `
+        -mapping (Join-Path $PolicyDirectory 'license-url-mappings.json') `
         -override (Join-Path $PolicyDirectory 'package-overrides.json') `
         -o JsonPretty 2>&1
     if ($LASTEXITCODE -ne 0) {

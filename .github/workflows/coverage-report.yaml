@@ -123,12 +123,14 @@ jobs:
           echo "Ran coverage over $ran test project(s)."
         shell: bash
 
-      - name: Install ReportGenerator
-        run: dotnet tool install -g dotnet-reportgenerator-globaltool
+      - name: Restore CI tools (ReportGenerator)
+        # Pinned in .config/dotnet-tools.json (a protected file), the same ReportGenerator
+        # the PR coverage gate uses; never installed unversioned (issue #878).
+        run: dotnet tool restore
 
       - name: Generate HTML report
         run: |
-          reportgenerator \
+          dotnet reportgenerator \
             -reports:"./coverage-results/**/coverage.cobertura.xml" \
             -targetdir:"./coverage-html" \
             -reporttypes:"Html;Badges" \

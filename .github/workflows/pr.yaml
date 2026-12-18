@@ -79,7 +79,7 @@ jobs:
         # update scripts/build-pr.ps1 to the same version.
         run: |
           GITLEAKS_VERSION="8.30.1"
-          GITLEAKS_SHA256="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+          GITLEAKS_SHA256="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"  # DevSkim: ignore DS173237 - a published release checksum, not a secret
           mkdir -p "$HOME/.local/bin"
           TARBALL="$(mktemp)"
           curl -sSfL -o "$TARBALL" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
@@ -793,6 +793,14 @@ jobs:
             echo ""
           done
 
+          # A stage that ran no test project is not a pass while ./src has projects: a shared
+          # props change that makes every project under ./tests report IsTestProject=false
+          # would otherwise skip them all, skip the coverage gate and go green (issue #873).
+          if [ ! -s "$ran_assemblies_file" ] && find ./src -type f \( -name "*.csproj" -o -name "*.vbproj" -o -name "*.fsproj" \) -print -quit 2>/dev/null | grep -q .; then
+            echo "::error::No test project ran on this stage, but ./src contains projects. Every project under ./tests was skipped; check IsTestProject and the Microsoft.NET.Test.Sdk reference."
+            exit 1
+          fi
+
       - name: Check for coverage files
         id: check-coverage
         run: |
@@ -1081,6 +1089,7 @@ jobs:
           # the report requires one row per name here, so a broken collector fails the gate
           # instead of the assembly silently dropping out of it.
           $ranAssemblies = @()
+          $testedProjects = 0
           Write-Host ""
 
           foreach ($testProj in $testProjects) {
@@ -1113,23 +1122,32 @@ jobs:
             # Split by semicolon for multi-targeting projects
             $allFrameworks = @($tfmRaw -split ';' | Where-Object { $_ })
 
-            # *.Tests.Integration.* projects do not run on this stage, as on Stage 3 (macOS).
-            # Windows runners cannot run the Linux containers those suites need, so every
-            # integration test would be Skipped and the assembly would report near-0% coverage
-            # against CODECOV_TEST_MINIMUM. Stage 1 (Linux, Docker available) runs them and
-            # gates their coverage. Skipped here, they never enter this stage's ran-assemblies
-            # ledger, so the row check below does not expect them either.
+            # Projects that set <RequiresLinuxContainers>true</RequiresLinuxContainers> do not run
+            # on this stage: Windows runners cannot run the Linux containers those suites need,
+            # so every test would be Skipped. Stage 1 (Linux, Docker available) runs them and
+            # gates their coverage; skipped here, they never enter this stage's ran-assemblies
+            # ledger. The marker decides, not the project name, as on Stages 3-5: an in-process
+            # *.Tests.Integration.* project runs here on every framework, .NET Framework
+            # included, which no other PR stage can run (issue #872). A failed evaluation fails
+            # the step, and so does any value other than true, false or empty.
             # The skip comes AFTER TFM discovery so a TFM Stage 1 cannot run (its allowlist is
             # net5.0-net11.0 + netcoreapp3.1; e.g. net48 or net8.0-windows) is still reported
             # as running nowhere, instead of vanishing with the project.
-            if ($testProj.Name -like '*.Tests.Integration.*') {
+            $rlcOut = @(dotnet msbuild $testProj.FullName -noLogo -getProperty:RequiresLinuxContainers 2>$null)
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error file=$($testProj.FullName)::MSBuild evaluation of RequiresLinuxContainers failed"; exit 1 }
+            $rlc = ("$($rlcOut | Where-Object { $_ -and $_.Trim() } | Select-Object -Last 1)" -replace '^RequiresLinuxContainers[=:]\s*', '').Trim().ToLowerInvariant()
+            if ($rlc -eq 'true') {
               $notOnStage1 = @($allFrameworks | Where-Object { $_ -notmatch '^(net(5\.0|6\.0|7\.0|8\.0|9\.0|10\.0|11\.0)|netcoreapp3\.1)$' })
               if ($notOnStage1.Count -gt 0) {
-                Write-Host "::warning file=$($testProj.FullName)::TFM(s) not covered by any CI stage: $($notOnStage1 -join ', ') — integration projects run only on Stage 1 (Linux), which does not run these TFMs."
+                Write-Host "::warning file=$($testProj.FullName)::TFM(s) not covered by any CI stage: $($notOnStage1 -join ', ') — projects that require Linux containers run only on Stage 1 (Linux), which does not run these TFMs."
               }
-              Write-Host "::notice file=$($testProj.FullName)::Integration test project skipped on Stage 2 (Windows cannot run Linux containers); it runs and is coverage-gated in Stage 1."
+              Write-Host "::notice file=$($testProj.FullName)::RequiresLinuxContainers=true: skipped on Stage 2 (Windows cannot run Linux containers); it runs and is coverage-gated in Stage 1."
               Write-Host ""
               continue
+            }
+            elseif ($rlc -ne '' -and $rlc -ne 'false') {
+              Write-Host "::error file=$($testProj.FullName)::RequiresLinuxContainers must be true or false, not '$rlc'"
+              exit 1
             }
 
             $frameworks = @($allFrameworks | Where-Object { $_ -match '^net(5\.0|6\.0|7\.0|8\.0|9\.0|10\.0|11\.0|462|47|471|472|48|481|coreapp3\.1)$' })
@@ -1173,6 +1191,7 @@ jobs:
             # netcoreapp3.1 and net4x are tested but excluded from coverage:
             # netcoreapp3.1 has no matching test TFM on Linux (Stage 1) so its numbers
             # would not be comparable; net4x cannot use the XPlat collector on Windows.
+            $testedProjects++
             $collectedCoverage = $false
             foreach ($fw in $frameworks) {
               Write-Host "Testing framework: $fw" -ForegroundColor Yellow
@@ -1219,6 +1238,14 @@ jobs:
               $ranAssemblies += if ($asmMatch.Success) { $asmMatch.Groups[1].Value.Trim() } else { $testProj.BaseName }
             }
             Write-Host ""
+          }
+
+          # A stage that tested no project is not a pass while ./src has projects (issue #873):
+          # see the same guard on Stage 1.
+          $srcProjects = @(Get-ChildItem -Path ./src -Recurse -File -Include *.csproj, *.vbproj, *.fsproj -ErrorAction SilentlyContinue)
+          if ($testedProjects -eq 0 -and $srcProjects.Count -gt 0) {
+            Write-Host "::error::No test project ran on this stage, but ./src contains projects. Every project under ./tests was skipped; check IsTestProject and the Microsoft.NET.Test.Sdk reference."
+            exit 1
           }
 
           $ranFile = Join-Path $env:RUNNER_TEMP 'stage2-ran-test-assemblies.txt'
@@ -1567,6 +1594,7 @@ jobs:
           # check after the report requires one coverage row per name, as on Stage 1.
           ran_assemblies_file="$RUNNER_TEMP/stage3-ran-test-assemblies.txt"
           : > "$ran_assemblies_file"
+          candidates=0
 
           # Find all test projects (C#, VB.NET, F#).
           # Gracefully skip if there is no ./tests directory (e.g. template-publishing
@@ -1589,18 +1617,7 @@ jobs:
           test_projects=()
           while IFS= read -r -d '' file; do
             test_projects+=("$file")
-          done < <(find ./tests -type f \( -name "*.csproj" -o -name "*.vbproj" -o -name "*.fsproj" \) -not -name "*.Tests.Integration.*" -print0)
-
-          # Report any integration test projects deliberately excluded from the
-          # coverage gate, so the skip is visible rather than silent (they are
-          # expected to run in a separate workflow).
-          excluded_integration=()
-          while IFS= read -r -d '' file; do
-            excluded_integration+=("$file")
-          done < <(find ./tests -type f \( -name "*.csproj" -o -name "*.vbproj" -o -name "*.fsproj" \) -name "*.Tests.Integration.*" -print0)
-          if [ ${#excluded_integration[@]} -gt 0 ]; then
-            echo "::notice::Excluded ${#excluded_integration[@]} integration test project(s) from the coverage gate (expected to run in a separate workflow): ${excluded_integration[*]}"
-          fi
+          done < <(find ./tests -type f \( -name "*.csproj" -o -name "*.vbproj" -o -name "*.fsproj" \) -print0)
 
           if [ ${#test_projects[@]} -eq 0 ]; then
             if find ./src -type f \( -name "*.csproj" -o -name "*.vbproj" -o -name "*.fsproj" \) -print -quit 2>/dev/null | grep -q .; then
@@ -1621,6 +1638,29 @@ jobs:
             echo "=========================================="
             echo "Testing project: $test_proj"
             echo "=========================================="
+
+            # Projects that set <RequiresLinuxContainers>true</RequiresLinuxContainers> are skipped
+            # here, as on Stages 2, 4 and 5: macOS runners cannot run the Linux containers those
+            # suites start. Stage 1 (Linux x64) runs and coverage-gates them. The marker decides,
+            # not the project name, so an in-process *.Tests.Integration.* project runs here
+            # (issue #872). A failed evaluation fails the step, and so does any value other than
+            # true, false or empty.
+            if ! rlc_out=$(dotnet msbuild "$test_proj" -noLogo -getProperty:RequiresLinuxContainers 2>"$RUNNER_TEMP/msbuild-eval.err"); then
+              echo "::error file=$test_proj::MSBuild evaluation of RequiresLinuxContainers failed for $test_proj"; cat "$RUNNER_TEMP/msbuild-eval.err"; exit 1
+            fi
+            rlc=$(printf '%s\n' "$rlc_out" | grep -v '^[[:space:]]*$' | tail -n1 | sed 's/^RequiresLinuxContainers[=:][[:space:]]*//' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]' || true)
+            case "$rlc" in
+              true)
+                echo "::notice file=$test_proj::RequiresLinuxContainers=true: skipped on Stage 3 (macOS cannot run Linux containers); it runs and is coverage-gated in Stage 1."
+                echo ""
+                continue
+                ;;
+              ''|false) ;;
+              *)
+                echo "::error file=$test_proj::RequiresLinuxContainers must be true or false, not '$rlc'"
+                exit 1
+                ;;
+            esac
 
             # Extract target frameworks via MSBuild property evaluation (handles multi-line XML
             # and Directory.Build.props inheritance). Filter to .NET 6+ for macOS ARM64 compatibility.
@@ -1648,6 +1688,7 @@ jobs:
               echo ""
               continue
             fi
+            candidates=$((candidates + 1))
 
             # Only projects that really run tests: an AOT smoke executable or a fixture
             # under tests/ has nothing for the adapter to execute and would trip the
@@ -1704,6 +1745,14 @@ jobs:
             echo "$asm" >> "$ran_assemblies_file"
             echo ""
           done
+
+          # Projects with a framework this stage can run, and none of them ran as a test project:
+          # not a pass while ./src has projects (issue #873; see the same guard on Stage 1). A repo
+          # whose tests target only frameworks macOS ARM64 cannot run has no candidates.
+          if [ "$candidates" -gt 0 ] && [ ! -s "$ran_assemblies_file" ] && find ./src -type f \( -name "*.csproj" -o -name "*.vbproj" -o -name "*.fsproj" \) -print -quit 2>/dev/null | grep -q .; then
+            echo "::error::No test project ran on this stage, but ./src contains projects and $candidates project(s) under ./tests target a framework this stage runs. Check IsTestProject and the Microsoft.NET.Test.Sdk reference."
+            exit 1
+          fi
 
       - name: Restore CI tools (ReportGenerator)
         # Pinned in .config/dotnet-tools.json (a protected file); never installed unversioned.
@@ -2618,38 +2667,47 @@ jobs:
         run: dotnet tool restore
 
       - name: Run DevSkim security scan
+        # Every finding fails, whatever its severity (DevSkim's are Critical, Important,
+        # Moderate, BestPractice and ManualReview). The results are SARIF so the gate counts
+        # them instead of grepping the text report for severity words, which matched none of
+        # Important/Moderate and did match any path containing "Error" (issue #871).
+        # False positives are excluded as narrowly as possible: by rule id, by glob, or by an
+        # inline `DevSkim: ignore DSnnnnnn` comment with its reason. The two license-audit URL
+        # mapping files are data keyed by the exact (often http://) licence URLs NuGet reports.
         run: |
           dotnet devskim analyze \
             --source-code . \
-            --file-format text \
-            --output-file devskim-results.txt \
+            --file-format sarif \
+            --output-file devskim-results.sarif \
             --ignore-rule-ids DS176209 \
-            --ignore-globs "**/api/**,**/CoverageReport/**,**/TestResults/**"
+            --ignore-globs "**/api/**,**/CoverageReport/**,**/TestResults/**,**/.github/license-audit/license-url-mappings.json,**/.github/license-audit/url-license-mappings.json"
 
       - name: Display security scan results
         if: always()
         run: |
-          if [ -f devskim-results.txt ]; then
-            echo "=========================================="
-            echo "DevSkim Security Scan Results"
-            echo "=========================================="
-            cat devskim-results.txt
-            echo ""
-
-            if grep -qi "error\|critical\|high" devskim-results.txt; then
-              echo "❌ Security issues detected - review required"
-              exit 1
-            else
-              echo "✅ No critical security issues found"
-            fi
-          else
-            echo "✅ No security issues found"
+          # Fail closed: a missing or unreadable results file is a failure, not a pass.
+          if [ ! -f devskim-results.sarif ]; then
+            echo "::error::DevSkim wrote no results file"
+            exit 1
           fi
+          if ! total=$(jq '[.runs[].results[]] | length' devskim-results.sarif); then
+            echo "::error::devskim-results.sarif is not valid SARIF"
+            exit 1
+          fi
+          echo "=========================================="
+          echo "DevSkim Security Scan Results: $total finding(s)"
+          echo "=========================================="
+          jq -r '.runs[].results[] | "\(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) [\(.level)] \(.ruleId) \(.message.text)"' devskim-results.sarif
+          if [ "$total" -gt 0 ]; then
+            echo "❌ DevSkim reported $total finding(s); any finding fails"
+            exit 1
+          fi
+          echo "✅ No DevSkim findings"
 
       - name: Upload security scan results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: devskim-results
-          path: devskim-results.txt
+          path: devskim-results.sarif
           if-no-files-found: warn

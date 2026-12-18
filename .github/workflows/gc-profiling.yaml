@@ -60,10 +60,12 @@ jobs:
             11.0.x
 
       - name: Install diagnostics tools
+        # Pinned (issue #878): an unversioned install takes whatever is newest on each run.
+        # Same release train as dotnet-symbol in .config/dotnet-tools.json; bump them together.
         run: |
-          dotnet tool install -g dotnet-counters
-          dotnet tool install -g dotnet-gcdump
-          dotnet tool install -g dotnet-trace
+          dotnet tool install -g dotnet-counters --version 10.0.750501
+          dotnet tool install -g dotnet-gcdump --version 10.0.750501
+          dotnet tool install -g dotnet-trace --version 10.0.750501
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       - name: Build profiling harness
