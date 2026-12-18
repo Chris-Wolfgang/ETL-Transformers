@@ -122,6 +122,11 @@ if (-not $SkipTests -and $failed.Count -eq 0) {
 
     $testProjects = @(Get-ChildItem -Path './tests' -Recurse -File -Include '*.csproj', '*.vbproj', '*.fsproj' -ErrorAction SilentlyContinue)
 
+    # Test assemblies that ran with coverage collection on: Step 3 fails when they produced
+    # no coverage files, or when one of them has no row in the report (mirrors pr.yaml's
+    # ran-assemblies ledger, issue #874).
+    $ranAssemblies = @()
+
     if ($testProjects.Count -eq 0) {
         # If ./src has projects, fail — silent skip would diverge from CI's
         # strict gate. If neither ./src nor ./tests has projects (template-pack
@@ -143,11 +148,23 @@ if (-not $SkipTests -and $failed.Count -eq 0) {
             # Evaluate the TFMs through MSBuild exactly as pr.yaml does, so
             # values inherited from Directory.Build.props or set conditionally
             # are seen; a regex over the raw csproj misses both.
+            # A failed evaluation fails the gate, as in pr.yaml; it must not read as "no
+            # target frameworks" and skip the project (issue #874).
             $tfmRaw = (dotnet msbuild $testProj.FullName -noLogo -p:Configuration=Release -getProperty:TargetFrameworks 2>$null |
                 Where-Object { $_ -and "$_".Trim() } | Select-Object -Last 1)
+            if ($LASTEXITCODE -ne 0) {
+                Write-Fail "  MSBuild evaluation of TargetFrameworks failed for $($testProj.Name)"
+                $failed += "Tests ($($testProj.Name): evaluation failed)"
+                break
+            }
             if (-not $tfmRaw) {
                 $tfmRaw = (dotnet msbuild $testProj.FullName -noLogo -p:Configuration=Release -getProperty:TargetFramework 2>$null |
                     Where-Object { $_ -and "$_".Trim() } | Select-Object -Last 1)
+                if ($LASTEXITCODE -ne 0) {
+                    Write-Fail "  MSBuild evaluation of TargetFramework failed for $($testProj.Name)"
+                    $failed += "Tests ($($testProj.Name): evaluation failed)"
+                    break
+                }
             }
             $tfmRaw = ("$tfmRaw" -replace '^TargetFrameworks?[=:]\s*', '') -replace '\s', ''
 
@@ -184,6 +201,7 @@ if (-not $SkipTests -and $failed.Count -eq 0) {
             }
 
             Write-Host "  Frameworks: $($frameworks -join ', ')"
+            $collectedCoverage = $false
 
             foreach ($fw in $frameworks) {
                 Write-Host "  Testing: $fw" -ForegroundColor Yellow
@@ -196,6 +214,7 @@ if (-not $SkipTests -and $failed.Count -eq 0) {
                 )
 
                 if ($fw -match '^net([5-9]|[1-9][0-9]+)\.') {
+                    $collectedCoverage = $true
                     $testArgs += '--collect:XPlat Code Coverage'
                     $testArgs += '--results-directory'
                     $testArgs += './TestResults'
@@ -226,6 +245,10 @@ if (-not $SkipTests -and $failed.Count -eq 0) {
             }
 
             if ($failed.Count -gt 0) { break }
+            if ($collectedCoverage) {
+                $asmMatch = [regex]::Match((Get-Content $testProj.FullName -Raw), '<AssemblyName>([^<]+)</AssemblyName>')
+                $ranAssemblies += $(if ($asmMatch.Success) { $asmMatch.Groups[1].Value.Trim() } else { $testProj.BaseName })
+            }
         }
 
         if ($failed.Count -eq 0) {
@@ -243,7 +266,15 @@ if (-not $SkipTests -and -not $SkipCoverage -and $failed.Count -eq 0) {
     $coverageFiles = Get-ChildItem -Path TestResults -Recurse -Filter coverage.cobertura.xml -ErrorAction SilentlyContinue
 
     if (-not $coverageFiles) {
-        Write-Host "No coverage files found — skipping"
+        if (@($ranAssemblies).Count -gt 0) {
+            # Mirrors pr.yaml: tests ran with the collector on, so no coverage files means
+            # collection broke, and a gate that cannot run must fail (issue #874).
+            Write-Fail "Tests ran but produced no coverage files — the coverage gate cannot run. Assemblies that ran: $($ranAssemblies -join ', ')"
+            $failed += "Coverage"
+        }
+        else {
+            Write-Host "No coverage-collecting test project ran — skipping"
+        }
     }
     else {
         # ReportGenerator is pinned in .config/dotnet-tools.json, exactly as pr.yaml
@@ -297,6 +328,18 @@ if (-not $SkipTests -and -not $SkipCoverage -and $failed.Count -eq 0) {
                     else {
                         Write-Pass "  $module — ${percent}%"
                     }
+                }
+            }
+
+            # Mirrors pr.yaml's row check: the threshold gate only judges modules that appear
+            # in the report, so an assembly that ran and recorded nothing must fail here.
+            $reportModules = @(Get-Content "CoverageReport/Summary.txt" | ForEach-Object {
+                if ($_ -match '^(\S+)\s+(\d+(?:\.\d+)?)%\s*$' -and $_ -notmatch '^Summary') { $Matches[1] }
+            })
+            foreach ($assembly in @($ranAssemblies | Sort-Object -Unique)) {
+                if ($reportModules -notcontains $assembly) {
+                    Write-Fail "  $assembly ran with coverage collection but has no row in the coverage report"
+                    $failed += "Coverage (${assembly}: no row)"
                 }
             }
 
@@ -392,6 +435,25 @@ if (-not $SkipSecurity) {
         Write-Host "gitleaks not found — installing..."
         # Keep in step with GITLEAKS_VERSION in .github/workflows/pr.yaml.
         $version = "8.30.1"
+        # SHA-256 of each release archive, from gitleaks_<ver>_checksums.txt on the release
+        # page; linux_x64 is the value pr.yaml verifies. A download that does not match is
+        # never extracted (issue #874). Update these with $version.
+        $gitleaksSha256 = @{
+            "gitleaks_${version}_windows_x64.zip"   = 'd29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e'  # DevSkim: ignore DS173237 - a published release checksum, not a secret
+            "gitleaks_${version}_linux_x64.tar.gz"  = '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'  # DevSkim: ignore DS173237 - a published release checksum, not a secret
+            "gitleaks_${version}_linux_arm64.tar.gz" = 'e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080'  # DevSkim: ignore DS173237 - a published release checksum, not a secret
+            "gitleaks_${version}_darwin_x64.tar.gz" = 'dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709'  # DevSkim: ignore DS173237 - a published release checksum, not a secret
+            "gitleaks_${version}_darwin_arm64.tar.gz" = 'b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5'  # DevSkim: ignore DS173237 - a published release checksum, not a secret
+        }
+        function Assert-GitleaksChecksum([string]$Path, [string]$Archive) {
+            $expected = $gitleaksSha256[$Archive]
+            if (-not $expected) { throw "No pinned SHA-256 for $Archive" }
+            $actual = (Get-FileHash -Path $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $expected) {
+                Remove-Item $Path -ErrorAction SilentlyContinue
+                throw "Checksum verification failed for ${Archive}: expected $expected, got $actual"
+            }
+        }
         if ($IsWindows -or $env:OS -match 'Windows') {
             $archive = "gitleaks_${version}_windows_x64.zip"
             $url = "https://github.com/gitleaks/gitleaks/releases/download/v${version}/$archive"
@@ -402,6 +464,7 @@ if (-not $SkipSecurity) {
             # default parser uses the IE engine and throws on stock/minimal
             # Windows installs. PowerShell 7+ accepts it as a no-op.
             Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+            Assert-GitleaksChecksum -Path $zip -Archive $archive
             Expand-Archive -Path $zip -DestinationPath $dest -Force
             Remove-Item $zip -ErrorAction SilentlyContinue
             $env:PATH = "$dest;$env:PATH"
@@ -432,7 +495,12 @@ if (-not $SkipSecurity) {
             # stdin. GNU tar without '-f' defaults to /dev/tape (or another
             # default depending on the TAPE env var), which can hang silently
             # in CI / fresh shells.
-            curl -sSfL $url | tar -xz -f - -C $localBin gitleaks
+            $tarball = Join-Path ([IO.Path]::GetTempPath()) $archive
+            curl -sSfL -o $tarball $url
+            if ($LASTEXITCODE -ne 0) { throw "Downloading $archive failed (curl exit $LASTEXITCODE)" }
+            Assert-GitleaksChecksum -Path $tarball -Archive $archive
+            tar -xz -f $tarball -C $localBin gitleaks
+            Remove-Item $tarball -ErrorAction SilentlyContinue
             if (-not ($env:PATH -split [IO.Path]::PathSeparator | Where-Object { $_ -eq $localBin })) {
                 $env:PATH = "$localBin$([IO.Path]::PathSeparator)$env:PATH"
             }
