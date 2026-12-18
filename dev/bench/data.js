@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797515105550,
+  "lastUpdate": 1797556330157,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Transformers",
   "entries": {
     "BenchmarkDotNet": [
@@ -14178,6 +14178,252 @@ window.BENCHMARK_DATA = {
             "value": 47374207.06060606,
             "unit": "ns",
             "range": "± 260538.5805897965"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com",
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "659ee86910dcb685690104d09e32bf2336b34374",
+          "message": "chore(scripts): remove audit-repos.ps1; say what Fix-BranchRuleset needs to repair (#899)\n\n- scripts/audit-repos.ps1 is a fleet sweep that needs\n  docs/repository-baseline.md (absent here), nothing in the repo calls\n  it, and upgrade.ps1 lists it as template-only, so the template sync\n  never updates or re-adds it.\n- Fix-BranchRuleset.ps1 can audit but exits before any repair because\n  Setup-BranchRuleset.ps1 is not in the repo. The two docs that point to\n  it now say so and how to get the missing script. Whether to restore\n  Setup-BranchRuleset.ps1 (repo-template's Fix script has since changed)\n  or drop the ruleset scripts from the repo is left to the owner, as\n  are the one-time bootstraps upgrade.ps1 also lists as template-only\n  (Setup-GitHubPages, Setup-Maintenance, upgrade.ps1, templates/), which\n  copilot-instructions.md still references.\n\nRefs #882\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-17T20:05:46-05:00",
+          "tree_id": "0b8cb885e2d90176ce6981e5c6992c2219a504bb",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Transformers/commit/659ee86910dcb685690104d09e32bf2336b34374"
+        },
+        "date": 1797556326833,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.NoBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 1)",
+            "value": 10071292.4765625,
+            "unit": "ns",
+            "range": "± 1038.0662010412152"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.WithBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 1)",
+            "value": 5155312.2890625,
+            "unit": "ns",
+            "range": "± 1839.7713252564406"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.NoBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 8)",
+            "value": 10070151.127604166,
+            "unit": "ns",
+            "range": "± 1680.915866347743"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.WithBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 8)",
+            "value": 5154663.734375,
+            "unit": "ns",
+            "range": "± 520.0079916119867"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.NoBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 64)",
+            "value": 10098601.356770834,
+            "unit": "ns",
+            "range": "± 1740.138988360369"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.WithBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 64)",
+            "value": 5155456.428385417,
+            "unit": "ns",
+            "range": "± 1073.668660555716"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.NoBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 256)",
+            "value": 10095231.286458334,
+            "unit": "ns",
+            "range": "± 857.9104216555983"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.WithBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 256)",
+            "value": 5153804.25,
+            "unit": "ns",
+            "range": "± 206.80793911656446"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.NoBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 1024)",
+            "value": 10094286.403645834,
+            "unit": "ns",
+            "range": "± 3278.2088980391327"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.WithBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 1024)",
+            "value": 5153052.963541667,
+            "unit": "ns",
+            "range": "± 892.0684929226381"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.NoBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 8192)",
+            "value": 10099545.25,
+            "unit": "ns",
+            "range": "± 375.4106706406457"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.BufferedTransformerCapacityBenchmarks.WithBuffer(ItemCount: 100, SourceDelayMicroseconds: 50, SinkDelayMicroseconds: 50, Capacity: 8192)",
+            "value": 5153542.572916667,
+            "unit": "ns",
+            "range": "± 1037.4224093943167"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.OperatorThroughputBenchmarks.Select",
+            "value": 3185376.8841145835,
+            "unit": "ns",
+            "range": "± 5107.903534424678"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.OperatorThroughputBenchmarks.SelectMany",
+            "value": 5700824.2265625,
+            "unit": "ns",
+            "range": "± 11460.778924055796"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.OperatorThroughputBenchmarks.Chunk",
+            "value": 1456660.2848307292,
+            "unit": "ns",
+            "range": "± 2075.586785581303"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.OperatorThroughputBenchmarks.Distinct",
+            "value": 1541798.8779296875,
+            "unit": "ns",
+            "range": "± 2651.1910453108467"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.OperatorThroughputBenchmarks.DistinctBy",
+            "value": 1650631.9801432292,
+            "unit": "ns",
+            "range": "± 78428.07201179586"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.OperatorThroughputBenchmarks.Throttle",
+            "value": 4927534.48046875,
+            "unit": "ns",
+            "range": "± 6305.871866992676"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.OperatorThroughputBenchmarks.SelectWithSkipPolicy",
+            "value": 4553220.669270833,
+            "unit": "ns",
+            "range": "± 32925.346915057526"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.Lightweight(ItemCount: 1000, PassRate: 0.1)",
+            "value": 15435.459228515625,
+            "unit": "ns",
+            "range": "± 48.16095480684974"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.WithBase(ItemCount: 1000, PassRate: 0.1)",
+            "value": 20617.158650716145,
+            "unit": "ns",
+            "range": "± 24.455719166944025"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.Lightweight(ItemCount: 1000, PassRate: 0.5)",
+            "value": 21618.538940429688,
+            "unit": "ns",
+            "range": "± 39.09482083932082"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.WithBase(ItemCount: 1000, PassRate: 0.5)",
+            "value": 31828.654418945312,
+            "unit": "ns",
+            "range": "± 63.589066796911105"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.Lightweight(ItemCount: 1000, PassRate: 0.9)",
+            "value": 28871.251251220703,
+            "unit": "ns",
+            "range": "± 28.074274479532853"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.WithBase(ItemCount: 1000, PassRate: 0.9)",
+            "value": 45006.03688557943,
+            "unit": "ns",
+            "range": "± 35.217227669407265"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.Lightweight(ItemCount: 100000, PassRate: 0.1)",
+            "value": 1527500.357421875,
+            "unit": "ns",
+            "range": "± 1886.5421376065735"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.WithBase(ItemCount: 100000, PassRate: 0.1)",
+            "value": 2101557.5807291665,
+            "unit": "ns",
+            "range": "± 175.63025252156697"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.Lightweight(ItemCount: 100000, PassRate: 0.5)",
+            "value": 2215093.8522135415,
+            "unit": "ns",
+            "range": "± 379.70529426645857"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.WithBase(ItemCount: 100000, PassRate: 0.5)",
+            "value": 3156983.9921875,
+            "unit": "ns",
+            "range": "± 6861.067158173389"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.Lightweight(ItemCount: 100000, PassRate: 0.9)",
+            "value": 2901376.49609375,
+            "unit": "ns",
+            "range": "± 11778.283402783065"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.WithBase(ItemCount: 100000, PassRate: 0.9)",
+            "value": 4444460.848958333,
+            "unit": "ns",
+            "range": "± 1378.845706096776"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.Lightweight(ItemCount: 1000000, PassRate: 0.1)",
+            "value": 15105254.661458334,
+            "unit": "ns",
+            "range": "± 57603.48833939894"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.WithBase(ItemCount: 1000000, PassRate: 0.1)",
+            "value": 20327269.322916668,
+            "unit": "ns",
+            "range": "± 35999.01070776564"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.Lightweight(ItemCount: 1000000, PassRate: 0.5)",
+            "value": 21511653.052083332,
+            "unit": "ns",
+            "range": "± 39260.202451634075"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.WithBase(ItemCount: 1000000, PassRate: 0.5)",
+            "value": 32108149.333333332,
+            "unit": "ns",
+            "range": "± 534560.9177329789"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.Lightweight(ItemCount: 1000000, PassRate: 0.9)",
+            "value": 29050420,
+            "unit": "ns",
+            "range": "± 31211.01217273608"
+          },
+          {
+            "name": "Wolfgang.Etl.Transformers.Benchmarks.WhereBenchmarks.WithBase(ItemCount: 1000000, PassRate: 0.9)",
+            "value": 44504543.11111111,
+            "unit": "ns",
+            "range": "± 8244.690431292538"
           }
         ]
       }
