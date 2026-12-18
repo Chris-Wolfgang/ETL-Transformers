@@ -86,10 +86,8 @@ root/
 - **Issue Templates**, **PR Template**, **CODEOWNERS** (`@Chris-Wolfgang`), **Dependabot**
 
 ### Branch Protection Configuration
-Branch protection is a repository ruleset on `main`. `scripts/Fix-BranchRuleset.ps1` audits it with
-the GitHub CLI (`gh auth login` first, then `pwsh -File ./scripts/Fix-BranchRuleset.ps1`). To repair, it
-also needs `scripts/Setup-BranchRuleset.ps1`, which deleted itself after the first run and is not in this
-repository: copy it from repo-template first. Rulesets are changed by the maintainer only.
+Branch protection is a repository ruleset on `main`. It is set up and repaired by the maintainer with
+fleet admin scripts kept outside this repository; no script here changes it.
 
 ## Maintenance Framework
 

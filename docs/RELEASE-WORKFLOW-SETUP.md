@@ -53,11 +53,8 @@ Check it with `gh api repos/Chris-Wolfgang/ETL-Transformers/immutable-releases`.
 
 **Location:** Settings → Rules → Rulesets
 
-> **Note:** `scripts/Fix-BranchRuleset.ps1` audits the `main` ruleset with the GitHub CLI. To
-> repair it, the script also needs `scripts/Setup-BranchRuleset.ps1`, which deleted itself after
-> its first run and is not in this repository: copy it from repo-template first, or it stops
-> with "Setup-BranchRuleset.ps1 not found" and changes nothing. If you change the ruleset by
-> hand, use the checklist below.
+> **Note:** the `main` ruleset is set up and repaired by the maintainer with fleet admin
+> scripts kept outside this repository. If you change it by hand, use the checklist below.
 
 Ensure the following settings are enabled:
 

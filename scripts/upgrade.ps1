@@ -103,11 +103,10 @@ if ($IncludeDocs) { $managedPrefixes += 'docs/' }
 # Template-only files that never belong in a generated repository, plus the one-time setup
 # scripts that delete themselves after a successful run (their absence is expected).
 $templateOnly = @('scripts/setup.ps1', 'scripts/audit-repos.ps1', 'scripts/upgrade.ps1', 'scripts/templates/', 'docs/repository-baseline.md',
-                  'scripts/Setup-GitHubPages.ps1', 'scripts/Setup-Maintenance.ps1')
-# Setup-BranchRuleset.ps1 self-deletes after its first run, but Fix-BranchRuleset.ps1 calls it
-# again later, so a repository that still has it needs the current version: managed while
-# present, never re-added once gone.
-if (-not (Test-Path 'scripts/Setup-BranchRuleset.ps1')) { $templateOnly += 'scripts/Setup-BranchRuleset.ps1' }
+                  'scripts/Setup-GitHubPages.ps1', 'scripts/Setup-Maintenance.ps1',
+                  # Ruleset setup and repair are fleet admin work run from outside this
+                  # repository, so the sync never adds these scripts here (issue #882).
+                  'scripts/Setup-BranchRuleset.ps1', 'scripts/Fix-BranchRuleset.ps1')
 
 function Test-Managed([string]$Path)
 {
