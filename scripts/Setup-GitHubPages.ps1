@@ -633,9 +633,9 @@ if (Test-Path $workflowPath) {
     } else {
         Write-Warning-Custom "DocFX workflow does not appear to be configured for workflow_call"
         Write-Info "The DocFX workflow should be invoked by release.yaml via workflow_call"
-        Write-Info "   after a GitHub Release is published."
+        Write-Info "   when a v* release tag is pushed."
         Write-Info ""
-        Write-Info "To enable automatic documentation publishing on GitHub Release:"
+        Write-Info "To enable automatic documentation publishing on release:"
         Write-Info "   1. Edit $workflowPath"
         Write-Info "   2. Ensure the 'on:' section includes:"
         Write-Info ""
@@ -660,7 +660,7 @@ if (Test-Path $workflowPath) {
           contents: write
         uses: ./.github/workflows/docfx.yaml
         with:
-          version: `${{ github.event.release.tag_name }}
+          version: `${{ github.ref_name }}
 "@ -ForegroundColor DarkGray
         Write-Info ""
     }

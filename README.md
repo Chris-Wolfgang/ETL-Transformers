@@ -5,7 +5,7 @@ A collection of generic, composable transformers for ETL pipelines built on [Wol
 [![NuGet](https://img.shields.io/nuget/v/Wolfgang.Etl.Transformers.svg?logo=nuget&label=NuGet)](https://www.nuget.org/packages/Wolfgang.Etl.Transformers/)
 [![Downloads](https://img.shields.io/nuget/dt/Wolfgang.Etl.Transformers.svg?logo=nuget&label=downloads)](https://www.nuget.org/packages/Wolfgang.Etl.Transformers/)
 [![PR build](https://img.shields.io/github/actions/workflow/status/Chris-Wolfgang/ETL-Transformers/pr.yaml?event=pull_request&label=PR%20build&logo=github)](https://github.com/Chris-Wolfgang/ETL-Transformers/actions/workflows/pr.yaml)
-[![release](https://img.shields.io/github/actions/workflow/status/Chris-Wolfgang/ETL-Transformers/release.yaml?event=release&label=release&logo=github)](https://github.com/Chris-Wolfgang/ETL-Transformers/actions/workflows/release.yaml)
+[![release](https://img.shields.io/github/actions/workflow/status/Chris-Wolfgang/ETL-Transformers/release.yaml?label=release&logo=github)](https://github.com/Chris-Wolfgang/ETL-Transformers/actions/workflows/release.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-Multi--Targeted-purple.svg)](https://dotnet.microsoft.com/)
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/Chris-Wolfgang/ETL-Transformers)
@@ -222,7 +222,7 @@ docfx build --serve
 # Open http://localhost:8080
 ```
 
-Documentation is automatically built and deployed to GitHub Pages when a GitHub Release is published.
+Documentation is automatically built and deployed to GitHub Pages when a `v*` release tag is pushed.
 
 **Documentation:** [https://Chris-Wolfgang.github.io/ETL-Transformers/](https://Chris-Wolfgang.github.io/ETL-Transformers/)
 
