@@ -9,8 +9,10 @@ using Wolfgang.Etl.Abstractions;
 namespace Wolfgang.Etl.Transformers.Benchmarks;
 
 /// <summary>
-/// Throughput of each transformer that has no benchmark of its own, over the same synchronous
-/// 100,000-item source, so <c>pr-benchmarks.yaml</c> can see a regression in any of them.
+/// Throughput of Select, SelectMany, Chunk, Distinct, DistinctBy, Throttle and Select with a skip
+/// error policy, over the same synchronous 100,000-item source, so <c>pr-benchmarks.yaml</c> can
+/// see a regression in any of them. Take, Skip, TakeWhile, SkipWhile, Cast, OfType,
+/// ProgressReporting, PassThrough and Chain have no benchmark yet.
 /// </summary>
 /// <remarks>
 /// <see cref="WhereBenchmarks"/> and <see cref="BufferedTransformerCapacityBenchmarks"/> already cover

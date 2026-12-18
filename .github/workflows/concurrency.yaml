@@ -58,8 +58,17 @@ jobs:
 
       # --- Layer 2: Coyote systematic exploration (non-blocking) ---
       - name: Install Coyote CLI
+        # The CLI rewrites the test assembly for the Microsoft.Coyote package the project
+        # references, so install exactly that version, read from the csproj: Dependabot bumps
+        # the package, and the CLI follows with no second edit (issue #878).
         run: |
-          dotnet tool install -g Microsoft.Coyote.CLI
+          set -euo pipefail
+          version=$(grep -ohE 'Include="Microsoft\.Coyote" Version="[^"]+"' "$PROJECT"/*.csproj | head -n1 | sed -E 's/.*Version="([^"]+)"/\1/' || true)
+          if [ -z "$version" ]; then
+            echo "::error::No Microsoft.Coyote PackageReference version found in $PROJECT; cannot pin the Coyote CLI to it."
+            exit 1
+          fi
+          dotnet tool install -g Microsoft.Coyote.CLI --version "$version"
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       - name: Coyote rewrite

@@ -6,8 +6,7 @@
 .DESCRIPTION
     Checks that the root of origin/gh-pages contains index.html, versions.json and
     .nojekyll, that versions.json is correctly structured, that every referenced
-    version folder exists with an index.html, and that no known stale DocFX root
-    artifacts remain.
+    version folder exists with an index.html.
 
     Inspects a detached temporary worktree of origin/gh-pages so it validates what
     is actually deployed, not a stale local branch.
@@ -277,27 +276,10 @@ try {
         }
     }
 
-    # ------------------------------------------------------------------
-    # 5. Check for known stale DocFX root artifacts
-    # ------------------------------------------------------------------
-    Write-Host ""
-    Write-Host "5. Checking for stale DocFX root artifacts..."
-
-    # 'public/' is a DocFX build artifact that should never appear at the
-    # gh-pages root; its presence means a previous deploy did not clean up.
-    # A hard failure (the .sh this replaced only warned): a botched deploy
-    # must not validate as good.
-    $stalePatterns = @('public')
-    $foundStale = $false
-    foreach ($p in $stalePatterns) {
-        if (Test-Path (Join-Path $workDir $p)) {
-            Write-Fail "Stale DocFX artifact at the gh-pages root: '$p' - a previous deploy did not clean up"
-            $foundStale = $true
-        }
-    }
-    if (-not $foundStale) {
-        Write-Pass "No known stale DocFX artifacts found at root"
-    }
+    # No "stale root artifact" check: the root public/ folder that an earlier version
+    # reported as stale is deployed on purpose (docfx.yaml copies the site-root assets,
+    # picker JS included, to the gh-pages root), so the check failed every correct
+    # deploy (issue #876).
 }
 finally {
     git worktree remove $workDir --force 2>$null | Out-Null

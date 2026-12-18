@@ -42,7 +42,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <!-- net8.0+: runner 3.x runs xunit v2 tests and supports these frameworks, so no cap. -->
+    <!-- net8.0+: runner 4.0.2 (3.x and later) runs xunit v2 tests and supports these frameworks, so no cap. -->
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2"
                       Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
