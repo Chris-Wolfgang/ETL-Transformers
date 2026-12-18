@@ -14,7 +14,9 @@ grow by more than ``--alloc-threshold`` percent AND by at least ``--alloc-floor-
 bytes. The absolute floors exist because a percentage alone cannot tell a real
 regression from runner noise on a fast benchmark. Only
 benchmarks present in BOTH runs are gated; added/removed benchmarks are listed but never
-trip the gate.
+trip the gate on their own. The exception: when both runs have results but share no
+benchmark at all (a rename of every benchmark, say), nothing could be compared, and that is
+reported as ``regressed=true`` rather than read as a pass.
 
 Used by ``.github/workflows/pr-benchmarks.yaml``. Pure standard library so it runs on any
 runner with Python 3 and needs no jq.
@@ -134,6 +136,11 @@ def main() -> int:
 
     regressions = [r for r in rows if is_regression(r)]
 
+    # Both runs produced results, but not one benchmark name matches: the gate compared
+    # nothing. Reading that as "no regression" would let a PR that renames its benchmarks
+    # and makes the code slower pass, so it fails like a regression (issue #879).
+    no_overlap = not rows and bool(base) and bool(head)
+
     lines = [
         "### 📊 Benchmark delta — PR vs base",
         "",
@@ -148,7 +155,12 @@ def main() -> int:
         "",
     ]
 
-    if not rows:
+    if no_overlap:
+        lines.append(
+            "❌ **Base and head share no benchmark name, so nothing could be compared.** "
+            "If benchmarks were renamed on purpose, add the `perf-impact-acknowledged` label."
+        )
+    elif not rows:
         lines.append("_No benchmarks are present in both base and head; nothing to compare._")
     else:
         lines.append("| Benchmark | Time (base → head) | Δ time | Alloc (base → head) | Δ alloc |")
@@ -173,13 +185,13 @@ def main() -> int:
             f"⚠️ **{len(regressions)} benchmark(s) exceed the threshold.** "
             "Investigate, or add the `perf-impact-acknowledged` label if the change is intentional."
         )
-    else:
+    elif not no_overlap:
         lines.append("✅ No benchmark exceeds the threshold.")
 
     with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines) + "\n")
 
-    print(f"regressed={'true' if regressions else 'false'}")
+    print(f"regressed={'true' if regressions or no_overlap else 'false'}")
     return 0
 
 
