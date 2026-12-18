@@ -16,17 +16,23 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/Chris-Wolfgang/ETL-Transformers/new/v0.10.0/apiSpec/new?filename=Wolfgang_Etl_Transformers_ChunkTransformer_1.md&amp;value=---%0Auid%3A%20Wolfgang.Etl.Transformers.ChunkTransformer%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/Chris-Wolfgang/ETL-Transformers/new/v0.10.1/apiSpec/new?filename=Wolfgang_Etl_Transformers_ChunkTransformer_1.md&amp;value=---%0Auid%3A%20Wolfgang.Etl.Transformers.ChunkTransformer%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -75,7 +81,8 @@
 
 
   <h1 id="Wolfgang_Etl_Transformers_ChunkTransformer_1" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1" class="text-break">
-Class ChunkTransformer&lt;T&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.0/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L50"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class ChunkTransformer&lt;T&gt;</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.1/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L50"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -191,11 +198,11 @@ consumed; when none is supplied the hot path allocates and reports nothing.
 </h2>
 
 
-  <a id="Wolfgang_Etl_Transformers_ChunkTransformer_1__ctor_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.#ctor*"></a>
+  <a id="Wolfgang_Etl_Transformers_ChunkTransformer_1__ctor_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.#ctor*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Transformers_ChunkTransformer_1__ctor_System_Int32_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.#ctor(System.Int32)">
-  ChunkTransformer(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.0/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L63"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ChunkTransformer(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.1/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L63"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a new instance with the given chunk size.</p>
@@ -230,11 +237,11 @@ consumed; when none is supplied the hot path allocates and reports nothing.
 
 
 
-  <a id="Wolfgang_Etl_Transformers_ChunkTransformer_1__ctor_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.#ctor*"></a>
+  <a id="Wolfgang_Etl_Transformers_ChunkTransformer_1__ctor_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.#ctor*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Transformers_ChunkTransformer_1__ctor_System_Int32_System_IProgress_System_Int32__" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.#ctor(System.Int32,System.IProgress{System.Int32})">
-  ChunkTransformer(int, IProgress&lt;int&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.0/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L84"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ChunkTransformer(int, IProgress&lt;int&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.1/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L84"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a new instance with the given chunk size and a progress sink that receives the
@@ -280,11 +287,11 @@ next one, so a consumer that stops after a chunk does not receive that chunk's r
 </h2>
 
 
-  <a id="Wolfgang_Etl_Transformers_ChunkTransformer_1_Size_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.Size*"></a>
+  <a id="Wolfgang_Etl_Transformers_ChunkTransformer_1_Size_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.Size*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Transformers_ChunkTransformer_1_Size" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.Size">
-  Size
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.0/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L129"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Size</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.1/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L129"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The maximum number of items in each yielded chunk.</p>
@@ -316,11 +323,11 @@ next one, so a consumer that stops after a chunk does not receive that chunk's r
 </h2>
 
 
-  <a id="Wolfgang_Etl_Transformers_ChunkTransformer_1_TransformAsync_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.TransformAsync*"></a>
+  <a id="Wolfgang_Etl_Transformers_ChunkTransformer_1_TransformAsync_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.TransformAsync*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Transformers_ChunkTransformer_1_TransformAsync_System_Collections_Generic_IAsyncEnumerable__0__" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.TransformAsync(System.Collections.Generic.IAsyncEnumerable{`0})">
-  TransformAsync(IAsyncEnumerable&lt;T&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.0/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L100"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TransformAsync(IAsyncEnumerable&lt;T&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.1/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L100"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Asynchronously yields successive chunks of <a class="xref" href="Wolfgang.Etl.Transformers.ChunkTransformer-1.html#Wolfgang_Etl_Transformers_ChunkTransformer_1_Size">Size</a> consecutive items from
@@ -363,11 +370,11 @@ is not a multiple of <a class="xref" href="Wolfgang.Etl.Transformers.ChunkTransf
 
 
 
-  <a id="Wolfgang_Etl_Transformers_ChunkTransformer_1_TransformAsync_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.TransformAsync*"></a>
+  <a id="Wolfgang_Etl_Transformers_ChunkTransformer_1_TransformAsync_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.TransformAsync*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Transformers_ChunkTransformer_1_TransformAsync_System_Collections_Generic_IAsyncEnumerable__0__System_Threading_CancellationToken_" data-uid="Wolfgang.Etl.Transformers.ChunkTransformer`1.TransformAsync(System.Collections.Generic.IAsyncEnumerable{`0},System.Threading.CancellationToken)">
-  TransformAsync(IAsyncEnumerable&lt;T&gt;, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.0/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L117"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TransformAsync(IAsyncEnumerable&lt;T&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.1/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L117"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Transforms <code class="paramref">items</code> like the overload without a token, and forwards
@@ -416,7 +423,7 @@ is not a multiple of <a class="xref" href="Wolfgang.Etl.Transformers.ChunkTransf
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.0/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L50" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Chris-Wolfgang/ETL-Transformers/blob/v0.10.1/src/Wolfgang.Etl.Transformers/ChunkTransformer.cs/#L50" class="edit-link">Edit this page</a>
         </div>
 
 
