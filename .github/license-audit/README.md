@@ -14,19 +14,15 @@ declared license, and **fails** on anything outside the allowlist.
 ## Policy
 
 - **Allowlist** — [`allowed-licenses.json`](allowed-licenses.json). Permissive
-  identifiers only (MIT, MIT-0, Apache-2.0, BSD-2/3-Clause, ISC, 0BSD, MS-PL and
-  its alias Microsoft-PL, and MS-EULA / MS-.NET-Library for Microsoft runtime
-  packages). Anything else fails the build.
+  SPDX identifiers only (MIT, Apache-2.0, BSD-2/3-Clause, ISC, 0BSD, MS-PL,
+  MS-EULA for Microsoft runtime packages). Anything else fails the build.
 - **New package under a non-allowlisted license** — the audit fails. To accept
   it, a reviewer must record explicit approval in the PR **and** add the
   license to the allowlist (or the package to the ignore list) in the same PR,
   so the decision is auditable in git history.
 - **URL-only licenses** — some Microsoft packages declare their license via URL
   rather than an SPDX expression. [`license-url-mappings.json`](license-url-mappings.json)
-  maps those URLs to licence identifiers so they resolve instead of failing as
-  "unknown". It is the only mapping file: the audit and
-  `scripts/third-party-notices.ps1` both read it, so the shipped notices name the
-  licence the audit approved.
+  maps those URLs to SPDX so they resolve instead of failing as "unknown".
 - **Build-time analyzers** — [`ignored-packages.json`](ignored-packages.json)
   lists `PrivateAssets="all"` analyzer/tooling packages (Roslynator, Sonar,
   Meziantou, SourceLink, …). They run at build time only and are **not**
