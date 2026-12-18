@@ -86,6 +86,7 @@ jobs:
             Wolfgang.Etl.Transformers.Tests.Concurrency.CoyoteEntryPoints.ConcurrentEnumerations
             Wolfgang.Etl.Transformers.Tests.Concurrency.CoyoteEntryPoints.BufferedProducerConsumer
             Wolfgang.Etl.Transformers.Tests.Concurrency.CoyoteEntryPoints.CancellationDuringEnumeration
+            Wolfgang.Etl.Transformers.Tests.Concurrency.CoyoteEntryPoints.EnumerationBeforeLateCancellation
           )
           status=0
           for m in "${methods[@]}"; do
