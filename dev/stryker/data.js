@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797143047799,
+  "lastUpdate": 1797747510806,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Transformers",
   "entries": {
     "Mutation score": [
@@ -269,6 +269,33 @@ window.BENCHMARK_DATA = {
           {
             "name": "Mutation score (tests/Wolfgang.Etl.Transformers.Tests.Unit)",
             "value": 84.52,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang",
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "7d516e1fcfb2452fb9b04ec7edb72b10bf7cd58c",
+          "message": "chore(pack): advance PackageValidation baseline to 0.10.1 (#928)\n\nv0.10.1 is published and the NuGet flatcontainer index lists it, so the\nnext release validates its API surface against what actually shipped.\nPublicAPI.Unshipped.txt is empty, so there is nothing to fold. Local\nRelease pack with the new baseline succeeded.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-18T20:55:19Z",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Transformers/commit/7d516e1fcfb2452fb9b04ec7edb72b10bf7cd58c"
+        },
+        "date": 1797747504099,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "Mutation score (tests/Wolfgang.Etl.Transformers.Tests.Unit)",
+            "value": 90.27,
             "unit": "%"
           }
         ]
